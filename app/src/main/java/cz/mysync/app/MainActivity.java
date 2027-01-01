@@ -152,7 +152,7 @@ public final class MainActivity extends Activity {
         LinearLayout head=horizontal();head.setPadding(dp(20),dp(10),dp(20),dp(10));
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.icon);logo.setBackground(shape(accent,12));logo.setClipToOutline(true);
         head.addView(logo,new LinearLayout.LayoutParams(dp(42),dp(42)));
-        LinearLayout brand=vertical();brand.setPadding(dp(10),0,0,0);weight(head,brand);add(brand,text("MySync",25,ink,true),0);caption(brand,"Verze 1.6",0);
+        LinearLayout brand=vertical();brand.setPadding(dp(10),0,0,0);weight(head,brand);add(brand,text("MySync",25,ink,true),0);caption(brand,"Verze 1.6.1",0);
         TextView gear=button("⚙",false,()->open("settings"));gear.setTextSize(22);head.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(44)));
         add(root,head,0);
         progressHeading=progressCount=progressActivity=progressPhase=progressResults=progressTime=progressAction=null;progressBar=null;
@@ -1301,7 +1301,7 @@ public final class MainActivity extends Activity {
             r.setBackground(shape(chosen?soft:surface,12,chosen?accent:border));View swatch=new View(this);swatch.setBackground(shape(LIGHT_ACC[j],99));r.addView(swatch,new LinearLayout.LayoutParams(dp(25),dp(25)));
             TextView t=text(NAMES[j],15,ink,true);t.setPadding(dp(10),0,0,0);weight(r,t);if(chosen)r.addView(text("✓",18,accent,true));r.setOnClickListener(v->{store.prefs.edit().putString("color",key).apply();render(true);});add(look,r,6);
         }
-        LinearLayout about=card(body,12);title(about,"O aplikaci");caption(about,"MySync 1.6 · 1. 1. 2027\nData se přenášejí přímo mezi Garmin Connect a Intervals.icu. Klíče zůstávají v telefonu.",7);
+        LinearLayout about=card(body,12);title(about,"O aplikaci");caption(about,"MySync 1.6.1 · 1. 1. 2027\nData se přenášejí přímo mezi Garmin Connect a Intervals.icu. Klíče zůstávají v telefonu.",7);
     }
     private void confirmErase(boolean all){
         if(!idle())return;
