@@ -1,3 +1,12 @@
+# MySync 1.5.7 – veřejné sestavení
+
+- Verze 1.5.7 (versionCode 24), balíček cz.mysync.app, Android 10+.
+- Veřejný zdrojový kód používá neutrální ikony služeb. Osobní podepsaná varianta s původními ikonami není zde publikována.
+- [GitHub Actions build 9](https://github.com/Fikus2601/MySync---Public/actions/runs/53127719043), commit `5802b2c390bbb2699f94e4f013122caf4e691583`: bezpečnostní sken, 268 automatických kontrol a sestavení nepodepsané APK prošly.
+- Grafické odkrývání akce při gestu bylo ověřeno kompilací a testy délky posunu; vizuální test na fyzickém telefonu zbývá.
+
+---
+
 # MySync 1.5.6 – veřejné sestavení
 
 - Verze 1.5.6 (versionCode 23), balíček cz.mysync.app, Android 10+.
