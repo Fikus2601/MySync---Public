@@ -19,7 +19,7 @@ jobs:
         run: bash test.sh
       - name: Build unsigned APK for compilation check
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          export ANDROID_HOME="$(python3 scripts/ensure-android-sdk.py)"
           bash build.sh --unsigned
       - name: Upload unsigned build (not for installation)
         uses: actions/upload-artifact@v4
