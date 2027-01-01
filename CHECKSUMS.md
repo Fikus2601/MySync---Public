@@ -1,3 +1,29 @@
+# MySync 1.5.5 – ověření vydání
+
+- Verze: 1.5.5 (versionCode 22), balíček cz.mysync.app, Android 10+
+- APK: MySync-1.5.5.apk
+- Velikost: 123360 B
+- SHA-256 APK: `902044bd82c275e880069460233925b27b8ea873722df22da79b00390161b754`
+- SHA-256 veřejného certifikátu: `20a37d508bad483ac1dac431fbdd8540ad2d03e51c56ae42a26c64d65473b7ce` (shodný s verzí 1.5.4)
+- Podpis: RSA 3072, APK Signature Scheme v2/v3
+- Zdrojové sestavení: commit `470570cd7aa4c7aa0d8fac2c23a912398b1e2a`, [GitHub Actions build 5](https://github.com/Fikus2601/MySync---Public/actions/runs/53117780331).
+- 248 automatických testů a základní sken Git historie prošly lokálně i v CI. APK sestaveno v CI bez soukromých klíčů, digest artefaktu ověřen a APK podepsáno offline s ověřením certifikátu a schémat v2/v3. Google Disk vrací shodný SHA-256 souboru. Nejde o nezávislou certifikaci; nový průběh nebyl testován na fyzickém telefonu ani na živém účtu uživatele.
+
+Příklady ověření:
+
+```powershell
+Get-FileHash .\MySync-1.5.5.apk -Algorithm SHA256
+```
+
+```bash
+sha256sum MySync-1.5.5.apk
+apksigner verify --verbose --print-certs MySync-1.5.5.apk
+```
+
+Přechod z 1.5.4 je běžná aktualizace bez odinstalování.
+
+---
+
 # MySync 1.5.4 – ověření vydání
 
 - Verze: 1.5.4 (versionCode 21), balíček cz.mysync.app, Android 10+
