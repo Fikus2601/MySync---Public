@@ -12,7 +12,7 @@ MySync je nezávislá Android aplikace pro osobní synchronizaci původních spo
 
 ## Přenos
 
-API komunikace používá povolené HTTPS endpointy Garmin Personal API a Intervals.icu. Garmin dostane svůj klíč/token, Intervals svůj API klíč a originální FIT. Uživatel souhlasí s přenosem nastavením vlastních klíčů a automatické/ruční synchronizace. Služby mají samostatné zásady: [Garmin](https://www.garmin.com/en-US/privacy/connect/) a [Intervals.icu](https://intervals.icu/privacy). Externí prohlížeč, zvolená sportovní aplikace a případný samostatně připojený MCP server nejsou součástí MySync. MySync MCP server nepoužívá.
+API komunikace používá povolené HTTPS endpointy Garmin Personal API a Intervals.icu. Garmin dostane svůj klíč/token, Intervals svůj API klíč a originální FIT. Uživatel souhlasí s přenosem nastavením vlastních klíčů a automatické/ruční synchronizace. Služby mají samostatné zásady: [Garmin](https://www.garmin.com/en-GB/privacy/connect/) a [Intervals.icu](https://www.intervals.icu/privacy-policy/). Externí prohlížeč, zvolená sportovní aplikace a případný samostatně připojený MCP server nejsou součástí MySync. MySync MCP server nepoužívá.
 
 ## Odstranění dat a řízení přístupu
 

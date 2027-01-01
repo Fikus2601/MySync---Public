@@ -13,9 +13,9 @@ MySync synchronizuje originální FIT soubory sportovních aktivit z Garmin Conn
 5. Stiskni Synchronizovat nyní. Výchozí období zahrnuje dnešek a šest předchozích dnů.
 6. V historii ověř výsledek a otevři dokončenou aktivitu v Garmin Connect nebo Intervals. Vlastní metriky může Intervals z originálního FIT doplnit podle tvého nastavení.
 
-**Důležité při přechodu z verzí 1.0–1.5.3:** původní podpisový klíč není dostupný. Oficiální 1.5.4 bude podepsaná novým trvalým klíčem. Android nepovolí přímou aktualizaci starého podpisu; nejprve odinstaluj původní MySync a následně nainstaluj 1.5.4. Před odinstalováním si zajisti oba API klíče a případné požadované exporty. Místní historie a nastavení budou odstraněny, aktivity v Garminu a Intervals zůstanou beze změny. Budoucí aktualizace musí používat tentýž nový podpis. Nepoužívej náhodně podepsané sestavení třetích stran.
+**Důležité při přechodu z verzí 1.0–1.5.3:** původní podpisový klíč není dostupný. Oficiální 1.5.4 je podepsaná novým trvalým klíčem. Android nepovolí přímou aktualizaci starého podpisu; nejprve odinstaluj původní MySync a následně nainstaluj 1.5.4. Před odinstalováním si zajisti oba API klíče a případné požadované exporty. Místní historie a nastavení budou odstraněny, aktivity v Garminu a Intervals zůstanou beze změny. Budoucí aktualizace musí používat tentýž nový podpis. Nepoužívej náhodně podepsané sestavení třetích stran.
 
-MySync je neoficiální open-source projekt pod licencí [MIT](LICENSE), bez garance nezávislé bezpečnostní certifikace. Před veřejným stažením zkontroluj kontrolní součet konkrétního oficiálně vydaného APK. GitHub Actions sestavuje nepodepsaný artefakt pouze pro kontrolu kompilace, nikoli instalační vydání.
+MySync je neoficiální open-source projekt pod licencí [MIT](LICENSE), bez garance nezávislé bezpečnostní certifikace. Před instalací zkontroluj kontrolní součet a veřejný otisk certifikátu v [CHECKSUMS.md](CHECKSUMS.md). GitHub Actions sestavuje nepodepsaný artefakt pouze pro kontrolu kompilace, nikoli instalační vydání.
 
 ## Synchronizace
 
