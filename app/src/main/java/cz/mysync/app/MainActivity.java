@@ -51,6 +51,11 @@ public final class MainActivity extends Activity {
     private boolean dark;
     private final Handler timer=new Handler(Looper.getMainLooper());
     private String lastSnapshot="";
+    private boolean renderedBusy;
+    private BatchProgress shownBatch,dismissedBatch;
+    private TextView progressHeading,progressCount,progressActivity,progressPhase,progressResults,progressTime,progressAction;
+    private ProgressBar progressBar;
+
     private static final String[] KEYS={"blue","green","purple","orange","red"};
     private static final String[] NAMES={"Modrá","Zelená","Fialová","Oranžová","Červená"};
     private static final int[] LIGHT_ACC={0xff195cf2,0xff168c64,0xff8746dc,0xffdf731d,0xffdb425b};
@@ -80,13 +85,16 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();if(store!=null)render(true);timer.removeCallbacks(poll);timer.postDelayed(poll,700);}
     @Override protected void onPause(){super.onPause();timer.removeCallbacks(poll);}
     private final Runnable poll=new Runnable(){public void run(){
-        if(!isFinishing()&&!isDestroyed()&&store!=null){
-            String now=snapshot();
-            if(!now.equals(lastSnapshot)&&!screen.equals("settings")&&!screen.equals("fitExplorer"))render(true);
+        if(!isFinishing()&&!isDestroyed()&&store!=null&&!screen.equals("settings")&&!screen.equals("fitExplorer")){
+            boolean busy=Engine.BUSY.get();
+            if(busy!=renderedBusy||shownBatch!=Engine.batch)render(true);
+            else if(busy)updateProgress();
+            else if(!snapshot().equals(lastSnapshot))render(true);
         }
         timer.postDelayed(this,850);
     }};
-    private String snapshot(){return Engine.BUSY.get()+"|"+(Engine.BUSY.get()?Engine.runningMessage:"")+"|"+
+    // While an operation runs, never rebuild the view for changing activity names, counters or history.
+    private String snapshot(){return Engine.BUSY.get()+"|"+
         store.prefs.getLong("last_sync",0)+"|"+store.prefs.getString("last_status","")+"|"+store.prefs.getLong("verified_at",0)+"|"+store.prefs.getInt("pending",0)+"|"+store.total()+"|"+store.prefs.getString("history","").hashCode()+"|"+store.prefs.getLong(AuditCache.REV,0)+"|"+store.sportsMask();}
     private void palette(){
         String mode=store.theme();dark=mode.equals("dark")||(mode.equals("system")&&((getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES));
@@ -122,12 +130,12 @@ public final class MainActivity extends Activity {
     }
     private int statusColor(String status){
         if(status.equals("Online")||VerifyRules.success(status)||status.equals(VerifyRules.LEGACY_VERIFIED))return success;
-        if(status.equals("Nedostupné")||status.equals("Chyba")||status.equals(VerifyRules.ERROR))return danger;
-        if(status.equals("Neplatný klíč")||status.equals("Chybí klíč")||status.equals("Omezení API")||status.equals(VerifyRules.WAITING))return warning;
+        if(status.equals("FIT nelze ověřit")||status.equals("Nedostupné")||status.equals("Chyba")||status.equals(VerifyRules.ERROR))return danger;
+        if(status.equals("FIT se liší")||status.equals("Neplatný klíč")||status.equals("Chybí klíč")||status.equals("Omezení API")||status.equals(VerifyRules.WAITING))return warning;
         return muted;
     }
     private void render(boolean keepScroll){
-        if(isDestroyed())return;int y=(keepScroll&&scroll!=null)?scroll.getScrollY():0;palette();lastSnapshot=snapshot();
+        if(isDestroyed())return;int y=(keepScroll&&scroll!=null)?scroll.getScrollY():0;palette();lastSnapshot=snapshot();renderedBusy=Engine.BUSY.get();shownBatch=Engine.batch;
         root=vertical();root.setBackgroundColor(bg);
         root.setOnApplyWindowInsetsListener((v,in)->{
             if(Build.VERSION.SDK_INT>=30){android.graphics.Insets a=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(a.left,a.top,a.right,a.bottom);}
@@ -142,9 +150,11 @@ public final class MainActivity extends Activity {
         LinearLayout head=horizontal();head.setPadding(dp(20),dp(10),dp(20),dp(10));
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.icon);logo.setBackground(shape(accent,12));logo.setClipToOutline(true);
         head.addView(logo,new LinearLayout.LayoutParams(dp(42),dp(42)));
-        LinearLayout brand=vertical();brand.setPadding(dp(10),0,0,0);weight(head,brand);add(brand,text("MySync",25,ink,true),0);caption(brand,"Verze 1.5.4",0);
+        LinearLayout brand=vertical();brand.setPadding(dp(10),0,0,0);weight(head,brand);add(brand,text("MySync",25,ink,true),0);caption(brand,"Verze 1.5.5",0);
         TextView gear=button("⚙",false,()->open("settings"));gear.setTextSize(22);head.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(44)));
         add(root,head,0);
+        progressHeading=progressCount=progressActivity=progressPhase=progressResults=progressTime=progressAction=null;progressBar=null;
+        if(!screen.equals("settings")&&!screen.equals("fitExplorer"))buildProgress(root);
         scroll=new ScrollView(this);scroll.setFillViewport(false);body=vertical();body.setPadding(dp(16),dp(3),dp(16),dp(18));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         if(screen.equals("settings"))settings();else if(screen.equals("history"))history();else if(screen.equals("activities"))activities();else if(screen.equals("auditDetail"))auditDetail();else if(screen.equals("fitExplorer"))fitExplorer();else home();
         LinearLayout nav=horizontal();nav.setPadding(dp(10),dp(6),dp(10),dp(6));nav.setBackgroundColor(surface);
@@ -155,6 +165,66 @@ public final class MainActivity extends Activity {
             if(chosen)t.setBackground(shape(soft,12));t.setOnClickListener(v->open(key));weight(nav,t);
         }
         add(root,nav,0);setContentView(root);root.requestApplyInsets();if(y>0)scroll.post(()->scroll.scrollTo(0,y));
+    }
+    private String duration(long sec){
+        if(sec<0)return "—";return sec>=3600?String.format(CS,"%d:%02d:%02d",sec/3600,sec/60%60,sec%60):String.format(CS,"%d:%02d",sec/60,sec%60);
+    }
+    private void setText(TextView view,String value){if(view!=null&&!value.contentEquals(view.getText()))view.setText(value);}
+    private void buildProgress(LinearLayout parent){
+        BatchProgress b=shownBatch;BatchProgress.Snapshot q=b==null?null:b.snapshot();
+        if(q!=null&&q.finished&&(b==dismissedBatch||renderedBusy))q=null;
+        if(q==null&&!renderedBusy)return;
+        LinearLayout c=vertical();c.setBackground(shape(surface,16));c.setPadding(dp(14),dp(10),dp(14),dp(8));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(dp(16),dp(0),dp(16),dp(8));parent.addView(c,cp);
+        LinearLayout top=horizontal();progressHeading=text("",16,ink,true);weight(top,progressHeading);
+        progressCount=text("",15,accent,true);top.addView(progressCount);add(c,top,0);
+        progressBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        progressBar.setMax(100);progressBar.setProgressTintList(ColorStateList.valueOf(accent));progressBar.setProgressBackgroundTintList(ColorStateList.valueOf(soft));
+        progressBar.setIndeterminateTintList(ColorStateList.valueOf(accent));
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(9));bp.topMargin=dp(7);c.addView(progressBar,bp);
+        progressActivity=text("",14,ink,true);progressActivity.setSingleLine(true);progressActivity.setEllipsize(android.text.TextUtils.TruncateAt.END);add(c,progressActivity,5);
+        progressPhase=text("",13,muted,false);progressPhase.setSingleLine(true);progressPhase.setEllipsize(android.text.TextUtils.TruncateAt.END);add(c,progressPhase,2);
+        progressResults=text("",13,ink,false);add(c,progressResults,5);
+        progressTime=text("",12,muted,false);add(c,progressTime,4);
+        if(q!=null){
+            LinearLayout actions=horizontal();
+            final boolean finished=q.finished;
+            progressAction=button(finished?"Zavřít souhrn":"Zastavit",false,()->{
+                if(finished){dismissedBatch=b;render(true);}
+                else if(Engine.batch==b){b.cancel();updateProgress();}
+            });
+            progressAction.setMinHeight(dp(38));progressAction.setTextSize(13);weight(actions,progressAction);
+            if(finished&&b.readOnly&&q.different>0&&b.from!=null&&b.to!=null){
+                TextView sync=button("Synchronizovat období…",true,()->periodDialog(b.from,b.to));sync.setTextSize(12);sync.setMinHeight(dp(38));
+                LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,-2,1);sp.leftMargin=dp(6);actions.addView(sync,sp);
+            }
+            add(c,actions,5);
+        }
+        updateProgress();
+    }
+    private void updateProgress(){
+        if(progressHeading==null)return;
+        BatchProgress b=shownBatch;BatchProgress.Snapshot q=b==null?null:b.snapshot();
+        if(q==null||q.finished&&renderedBusy){
+            setText(progressHeading,"Probíhá operace");setText(progressPhase,Engine.runningMessage);
+            if(!progressBar.isIndeterminate())progressBar.setIndeterminate(true);
+            progressCount.setVisibility(View.GONE);progressActivity.setVisibility(View.GONE);
+            progressResults.setVisibility(View.GONE);progressTime.setVisibility(View.GONE);return;
+        }
+        int percent=q.percent();boolean unknown=percent<0&&!q.finished;
+        if(progressBar.isIndeterminate()!=unknown)progressBar.setIndeterminate(unknown);
+        if(!unknown)progressBar.setProgress(Math.max(0,percent));
+        setText(progressHeading,q.finished?q.terminal():b.title);
+        setText(progressCount,q.total<0?"":Math.max(0,percent)+" % · "+q.completed+"/"+q.total);
+        setText(progressActivity,q.finished?b.title:q.activity.isEmpty()?"Příprava":q.activity);
+        setText(progressPhase,q.finished?(q.failed&&!q.cancel&&(q.total<0||q.completed<q.total)?q.phase:q.cancel?"Již potvrzené aktivity zůstávají uloženy.":q.total==0?"Žádné aktivity ke zpracování.":"Výsledky zůstanou v historii."):
+            q.cancel?"Zastavuji po dokončení aktuálního požadavku…":q.phase);
+        setText(progressResults,(b.readOnly?"Shodné "+q.current+" · Odlišné "+q.different:"Přeneseno a ověřeno "+q.transferred+" · Již aktuální "+q.current)
+            +"  ·  Čeká "+q.waiting+"  ·  Chyby "+q.errors);
+        setText(progressTime,"Uplynulo "+duration(q.elapsed)+(q.finished?"":q.eta<0?"  ·  Odhad: počítám…":"  ·  Zbývá cca "+duration(q.eta)));
+        if(progressAction!=null&&!q.finished){
+            setText(progressAction,q.cancel?"Zastavuji…":"Zastavit");progressAction.setEnabled(!q.cancel);
+        }
     }
     private void open(String s){if(screen.equals("fitExplorer")&&!s.equals("fitExplorer"))clearFit();screen=s;render(false);if(s.equals("activities"))maybeRefreshAudit();}
     private String time(long millis){
@@ -188,7 +258,7 @@ public final class MainActivity extends Activity {
         buttonTo(connect,Engine.BUSY.get()?"Probíhá operace…":"Ověřit připojení",false,15,this::check);
         caption(connect,"Poslední kontrola · "+time(store.prefs.getLong("verified_at",0)),9);
         homeAudit();
-        LinearLayout status=card(body,12);String s=Engine.BUSY.get()?Engine.runningMessage:store.prefs.getString("last_status","Připraveno k synchronizaci");
+        LinearLayout status=card(body,12);String s=Engine.BUSY.get()?"Probíhá operace…":store.prefs.getString("last_status","Připraveno k synchronizaci");
         add(status,text(s,18,ink,true),0);caption(status,"Poslední synchronizace · "+time(store.prefs.getLong("last_sync",0)),6);
         caption(status,store.sportsMask()==0?"Žádné sporty vybrány":store.hasKeys()&&store.automatic()?"Automaticky každých "+store.interval()+" min (podle Androidu)":(store.hasKeys()?"Automatická synchronizace vypnutá":"Nejprve připoj obě služby"),5);
         StringBuilder sports=new StringBuilder();
@@ -383,7 +453,6 @@ public final class MainActivity extends Activity {
         TextView refresh=button("↻",false,this::refreshAudit);refresh.setTextSize(23);refresh.setContentDescription("Obnovit přehled aktivit");
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(48),-2);rp.leftMargin=dp(8);controls.addView(refresh,rp);add(body,controls,8);
         buttonTo(body,sportLabel()+"  ▾",false,6,this::sportDialog);
-        if(Engine.BUSY.get())caption(body,Engine.runningMessage,5);
         AuditCache.View data=AuditCache.read(store,rangeFrom(),rangeTo(),auditMask());AuditRules.Counts counts=data.counts;
         LinearLayout stats=card(body,10),metrics=horizontal();
         metric(metrics,"Garmin",dashIfNoData(data,counts.garmin),ink);metric(metrics,"Intervals",dashIfNoData(data,counts.intervals),ink);
@@ -395,7 +464,11 @@ public final class MainActivity extends Activity {
         cacheCaption(stats,data);
         caption(stats,"Počítá pouze zaznamenané aktivity Garmin v podporovaných sportech. Jiné zdroje a ruční záznamy se nezapočítávají.",5);
         if(counts.onlyIntervals>0)caption(stats,"Pouze v Intervals: "+counts.onlyIntervals+" · mimo procento kompletnosti.",5);
-        if(data.loaded==0){buttonTo(stats,"Načíst aktivity",true,10,this::refreshAudit);return;}
+        if(store.hasKeys()&&auditMask()!=0&&(!data.complete()||counts.unverified>0)){
+            buttonTo(stats,"Ověřit všechny neověřené",true,10,this::confirmVerifyOriginals);
+            caption(stats,"Porovnání originálních FIT souborů bez změny aktivit.",4);
+        }
+        if(data.loaded==0){buttonTo(stats,"Načíst aktivity",false,10,this::refreshAudit);return;}
         add(body,text("Seznam aktivit",17,ink,true),14);
         LinearLayout filters=horizontal();filterButton(filters,"Všechny · "+data.items.size(),0);filterButton(filters,"Hotovo · "+counts.verified,1);
         filterButton(filters,"Nevyřešené · "+(data.items.size()-counts.verified),2);add(body,filters,6);
@@ -432,7 +505,7 @@ public final class MainActivity extends Activity {
         caption(c,current.reason,7);divide(c);title(c,"Stav synchronizace");
         step(c,"Garmin Connect",row.garmin?"Aktivita nalezena v načteném seznamu.":"V načteném seznamu Garmin nenalezena.",row.garmin?1:0);
         step(c,"Import do Intervals",row.matches==0?"Čeká na import.":row.matches>1?"Nalezeno více odpovídajících aktivit.":row.sportMatch?"Odpovídající Garmin ID nalezeno.":"Typ sportu nesouhlasí.",row.matches==1&&row.sportMatch?1:row.matches>0?2:0);
-        step(c,"Originální FIT",current.transferred?"Přenos evidován v MySync.":"Přenos zatím není evidován.",current.transferred?1:0);
+        step(c,"Originální FIT",current.transferred?"Originální FIT potvrzen nebo přenos evidován v MySync.":"Originální FIT zatím není potvrzen.",current.transferred?1:0);
         step(c,"Zpracování",current.state==AuditRules.Status.VERIFIED?"Poslední potvrzení · "+time(current.proof):current.state==AuditRules.Status.WAITING?"Čeká na potvrzení analýzy.":"Zpracování originálu nepotvrzeno.",current.state==AuditRules.Status.VERIFIED?1:current.state==AuditRules.Status.ERROR?2:0);
         caption(c,"Načteno · "+time(row.at),9);
         divide(c);LinearLayout links=horizontal();
@@ -443,7 +516,6 @@ public final class MainActivity extends Activity {
         else if(!store.sportEnabled(source.sport))caption(c,"Pro přenos nejprve povol tento sport v nastavení.",8);
         else caption(c,"Přenos je možný až po nalezení jednoznačné shody obou služeb.",8);
         buttonTo(c,"Obnovit přehled",false,8,this::refreshAudit);
-        if(Engine.BUSY.get())caption(c,Engine.runningMessage,4);
         LinearLayout fit=card(body,12);title(fit,"FIT soubor");
         caption(fit,"Originální záznam z Garmin Connect. Čtení dat bez zásahu do aktivity.",6);
         if(SyncRules.validGarminId(source.gid)){
@@ -885,12 +957,27 @@ public final class MainActivity extends Activity {
         new Thread(()->{Engine.check(this,msg->{});runOnUiThread(()->{if(!isDestroyed()){render(true);toast("Kontrola připojení dokončena.");}});},"mysync-check").start();
         timer.postDelayed(()->{if(!isDestroyed())render(true);},100);
     }
+    private void confirmVerifyOriginals(){
+        if(!idle())return;
+        if(!store.hasKeys()){open("settings");toast("Nejprve ulož oba API klíče.");return;}
+        if(store.wifi()&&!wifiConnected()){toast("Je zapnutá synchronizace pouze přes Wi-Fi.");return;}
+        if(!dataConnection()){toast("Pro ověření je potřeba internet.");return;}
+        LocalDate from=rangeFrom(),to=rangeTo();int mask=auditMask();
+        if(mask==0){toast("Vyber alespoň jeden sport.");return;}
+        new AlertDialog.Builder(this,dialogTheme()).setTitle("Ověřit všechny neověřené FIT?")
+            .setMessage(periodLabel()+" · "+sportLabel()+"\nMySync načte aktuální seznam a porovná originální soubory Garmin a Intervals. Již ověřené aktivity přeskočí. Nic se do služeb nenahrává ani nepřepisuje.")
+            .setNegativeButton("Zrušit",null).setPositiveButton("Ověřit",(d,w)->{
+                if(!idle())return;
+                new Thread(()->{Engine.verifyOriginals(this,from,to,mask,msg->{});runOnUiThread(()->{if(!isDestroyed())render(true);});},"mysync-originals").start();
+                timer.postDelayed(()->{if(!isDestroyed()&&Engine.batch!=shownBatch)render(true);},100);
+            }).show();
+    }
     private void verifyProcessing(){
         if(!idle())return;
         if(store.prefs.getString("intervals","").isEmpty()){open("settings");toast("Nejprve ulož API klíč Intervals.");return;}
         if(store.wifi()&&!wifiConnected()){toast("Je zapnutá synchronizace pouze přes Wi-Fi.");return;}
         new Thread(()->{boolean ok=Engine.verifyPending(this,msg->{});runOnUiThread(()->{
-            if(!isDestroyed()){render(true);toast(ok?"Kontrola zpracování dokončena.":"Kontrola se nezdařila. Podrobnosti jsou v historii.");}
+            if(!isDestroyed()){render(true);if(Engine.batch==null||!Engine.batch.snapshot().cancel)toast(ok?"Kontrola zpracování dokončena.":"Kontrola se nezdařila. Podrobnosti jsou v historii.");}
         });},"mysync-verify").start();
         timer.postDelayed(()->{if(!isDestroyed())render(true);},100);
     }
@@ -906,9 +993,11 @@ public final class MainActivity extends Activity {
         new Thread(()->{Engine.sync(this,from,to,force,()->false,msg->{});runOnUiThread(()->{if(!isDestroyed())render(true);});},"mysync-manual").start();
         timer.postDelayed(()->{if(!isDestroyed())render(true);},100);
     }
-    private void periodDialog(){
+    private void periodDialog(){LocalDate today=LocalDate.now();periodDialog(today.minusDays(store.days()-1),today);}
+    private void periodDialog(LocalDate from,LocalDate to){
         if(!idle())return;
-        LinearLayout panel=vertical();panel.setPadding(dp(22),dp(10),dp(22),dp(8));LocalDate today=LocalDate.now();LocalDate[] range={today.minusDays(store.days()-1),today};
+        LinearLayout panel=vertical();panel.setPadding(dp(22),dp(10),dp(22),dp(8));LocalDate today=LocalDate.now();LocalDate[] range={from,to};
+        caption(panel,"Přenese originální FIT u odpovídajících aktivit povolených sportů v tomto období. Již evidované přenosy přeskočí, pokud nezvolíš opakovaný přenos.",0);
         TextView a=button("Od: "+range[0],false,()->{}),b=button("Do: "+range[1],false,()->{});
         a.setOnClickListener(v->pickDate(range,0,a,today));b.setOnClickListener(v->pickDate(range,1,b,today));add(panel,a,4);add(panel,b,7);
         CheckBox force=new CheckBox(this);force.setText("Znovu přenést i již synchronizované aktivity");force.setTextColor(ink);add(panel,force,9);
@@ -1010,7 +1099,7 @@ public final class MainActivity extends Activity {
             r.setBackground(shape(chosen?soft:surface,12,chosen?accent:border));View swatch=new View(this);swatch.setBackground(shape(LIGHT_ACC[j],99));r.addView(swatch,new LinearLayout.LayoutParams(dp(25),dp(25)));
             TextView t=text(NAMES[j],15,ink,true);t.setPadding(dp(10),0,0,0);weight(r,t);if(chosen)r.addView(text("✓",18,accent,true));r.setOnClickListener(v->{store.prefs.edit().putString("color",key).apply();render(true);});add(look,r,6);
         }
-        LinearLayout about=card(body,12);title(about,"O aplikaci");caption(about,"MySync 1.5.4 · 1. 1. 2027\nData se přenášejí přímo mezi Garmin Connect a Intervals.icu. Klíče zůstávají v telefonu.",7);
+        LinearLayout about=card(body,12);title(about,"O aplikaci");caption(about,"MySync 1.5.5 · 1. 1. 2027\nData se přenášejí přímo mezi Garmin Connect a Intervals.icu. Klíče zůstávají v telefonu.",7);
     }
     private void confirmErase(boolean all){
         if(!idle())return;

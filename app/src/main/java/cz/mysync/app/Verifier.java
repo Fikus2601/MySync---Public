@@ -61,11 +61,24 @@ final class Verifier {
         return out;
     }
     static Summary review(Store s,Api api,boolean manual,Engine.Stop stop,Engine.Progress p)throws Exception{
+        return review(s,api,manual,stop,p,null);
+    }
+    static Summary review(Store s,Api api,boolean manual,Engine.Stop stop,Engine.Progress p,BatchProgress batch)throws Exception{
         Summary total=new Summary();
+        List<VerificationTicket> due=new ArrayList<>();
         for(VerificationTicket t:s.tickets()){
-            if(stop.cancelled()||total.checked>=MAX_PER_ROUND||total.blocked)break;
-            if(!VerifyRules.due(t.status,t.next,System.currentTimeMillis(),manual))continue;
-            total.add(check(s,api,t,stop,p));
+            if(due.size()>=MAX_PER_ROUND)break;
+            if(VerifyRules.due(t.status,t.next,System.currentTimeMillis(),manual))due.add(t);
+        }
+        if(batch!=null)batch.plan(due.size());
+        for(VerificationTicket t:due){
+            if(stop.cancelled()||total.blocked)break;
+            if(batch!=null)batch.activity(t.name);
+            try{
+                Summary result=check(s,api,t,stop,p);total.add(result);
+                if(batch!=null&&result.checked>0)batch.item(VerifyRules.ERROR.equals(t.status)?BatchProgress.Result.ERROR:
+                    VerifyRules.success(t.status)?BatchProgress.Result.CURRENT:BatchProgress.Result.WAITING);
+            }catch(Exception e){if(batch!=null)batch.item(BatchProgress.Result.ERROR);throw e;}
         }
         return total;
     }

@@ -1,8 +1,17 @@
-# MySync 1.5.4
+# MySync 1.5.5
 
 Datum aktualizace 1. 1. 2027
 
 MySync synchronizuje originální FIT soubory sportovních aktivit z Garmin Connect do existujících aktivit v Intervals.icu. Je určená pro Android 10 a novější. Pravidelná synchronizace funguje bez počítače a bez vlastního serveru.
+
+## Nově ve verzi 1.5.5
+
+- V záložce **Aktivity** zvol období a sport a stiskni **Ověřit všechny neověřené**. MySync nejprve obnoví seznam a u jednoznačně spárovaných neověřených aktivit porovná originální FIT Garmin s originálem uloženým v Intervals (GET /activity/{id}/file, nikoli vygenerovaný export). Přenos se nespouští.
+- Shodný soubor a potvrzená analýza obnoví místní evidenci. Pokud analýza ještě neproběhla, zůstane čekající kontrola. Odlišné či nedostupné soubory zůstanou neověřené; důvod je v detailu a historii. Odlišnost byte po bytu sama o sobě neprokazuje, které metriky chybí.
+- Pokud jsou nalezeny odlišné soubory, souhrn nabídne samostatnou synchronizaci období s potvrzením. Synchronizace se řídí povolenými sporty, nikoli filtrem přehledu; již evidované přenosy standardně přeskočí. Hromadné ověření je pouze čtení.
+- Synchronizace, hromadné ověření a kontrola čekajícího zpracování mají společný ukazatel průběhu: zpracováno/celkem, aktuální aktivita, výsledky, čas a orientační odhad zbývající doby po prvních dvou aktivitách. Počáteční načítání nemá známý počet aktivit. Rozhraní během operace aktualizuje jen tento panel; seznamy se obnoví po skončení.
+- **Zastavit** nepřeruší již odeslaný síťový požadavek; další aktivita se nezačne a průběžně uložená potvrzení zůstanou. Již přijaté FIT soubory čekající na zpracování zkontroluje další synchronizace. Ruční kontrola čekajícího zpracování zpracuje nejvýše 25 požadavků v jednom kole.
+- Aktualizace z 1.5.4 zachovává podpisový klíč, balíček i uložená nastavení.
 
 ## Instalace a první spuštění
 
@@ -94,7 +103,7 @@ Systémový, světlý a tmavý režim. Pastelové motivy modrý, zelený, fialov
 
 ## Sestavení
 
-Projekt je kompatibilní s Android Studio (AGP 8.7.3, SDK 35). Pro nezávislé sestavení bez Gradle lze spustit `build.sh` s Android SDK a JDK, zip a proměnnými ANDROID_HOME, KS (cesta ke keystore), PASS (heslo). Volitelné BT a JAR přepisují cesty k Android build-tools a android.jar. Výstup je `build/local/MySync-1.5.4.apk`. Pro kontrolní sestavení bez podpisu spusť `bash build.sh --unsigned`; výstup je `build/local/MySync-1.5.4-unsigned.apk`, který není určený k instalaci.
+Projekt je kompatibilní s Android Studio (AGP 8.7.3, SDK 35). Pro nezávislé sestavení bez Gradle lze spustit `build.sh` s Android SDK a JDK, zip a proměnnými ANDROID_HOME, KS (cesta ke keystore), PASS (heslo). Volitelné BT a JAR přepisují cesty k Android build-tools a android.jar. Výstup je `build/local/MySync-1.5.4.apk`. Pro kontrolní sestavení bez podpisu spusť `bash build.sh --unsigned`; výstup je `build/local/MySync-1.5.5-unsigned.apk`, který není určený k instalaci.
 
 **Podpisový klíč a heslo nikdy neukládej do GitHubu, běžného zdrojového ZIPu ani do veřejné složky Google Disku.** Uchovej samostatnou privátní zálohu.
 

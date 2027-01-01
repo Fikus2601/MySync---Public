@@ -1,5 +1,12 @@
 # Přehled změn
 
+## 1.5.5 – 1. 1. 2027
+- Hromadná kontrola neověřených originálních FIT ve vybraném období a sportech pouze čtením z obou služeb.
+- Shoda skutečných bajtů po rozbalení gzip potvrzuje identitu originálu; odlišnost nebo chyba nevyvolá přepis, výsledek je v historii a detailu.
+- Sdílený ukazatel průběhu synchronizace, kontroly FIT a čekající analýzy s počty, časem, orientačním odhadem, bezpečným zastavením a souhrnem.
+- Během operace se nepřekresluje celý obsah záložky při každé změně stavu, historie nebo aktivity.
+- Zachován trvalý podpis verze 1.5.4.
+
 ## 1.5.4 – 1. 1. 2027
 - Začátek čisté veřejné historie s výhradně syntetickými testovacími daty; licence MIT a bezpečnostní dokumentace.
 - Změna klíče nebo odstranění účtu čistí místní osobní data; úplný reset, odvolání přístupů ke sdíleným FIT a limit jejich cache.

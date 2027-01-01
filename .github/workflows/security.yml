@@ -25,8 +25,8 @@ jobs:
       - name: Upload unsigned build (not for installation)
         uses: actions/upload-artifact@v4
         with:
-          name: MySync-1.5.4-unsigned
-          path: build/local/MySync-1.5.4-unsigned.apk
+          name: MySync-1.5.5-unsigned
+          path: build/local/MySync-1.5.5-unsigned.apk
           if-no-files-found: error
           retention-days: 7
 

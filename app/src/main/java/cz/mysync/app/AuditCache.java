@@ -138,7 +138,9 @@ final class AuditCache {
                     else if(transferError)reason=h.optString("detail","Poslední přenos selhal.");
                     else reason="Intervals hlásí chybu synchronizace.";
                     break;
-                default:reason=transferred?"Přenos evidován, ale originální FIT a aktuální analýza nejsou potvrzeny.":"Intervals aktivita existuje, ale MySync zatím nemá potvrzení přenosu originálního FIT.";break;
+                default:
+                    if(h!=null&&("FIT se liší".equals(h.optString("status"))||"FIT nelze ověřit".equals(h.optString("status")))){reason=h.optString("detail");break;}
+                    reason=transferred?"Přenos evidován, ale originální FIT a aktuální analýza nejsou potvrzeny.":"Intervals aktivita existuje, ale MySync zatím nemá potvrzení přenosu originálního FIT.";break;
             }
             Item item=new Item(row,state,proof,transferred,reason);view.items.add(item);view.counts.add(row,state);
             view.sports.computeIfAbsent(row.source.sport,k->new AuditRules.Counts()).add(row,state);

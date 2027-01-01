@@ -107,6 +107,10 @@ final class Api {
         try{return new Fit(data);}
         catch(IOException|RuntimeException e){throw new Problem("FIT je poškozený nebo má nepodporovaný formát.",0);}
     }
+    byte[] intervalsOriginal(String id)throws Exception{
+        if(!SyncRules.validId(id))throw new Problem("Neplatné ID Intervals.",0);
+        return http(I+"/activity/"+id+"/file",intervalsAuth,null,null,"Intervals – originální soubor");
+    }
     JSONObject replace(String id,Fit f,boolean keep)throws Exception{
         if(!SyncRules.validId(id))throw new Problem("Neplatné ID Intervals.",0);
         String boundary=UUID.randomUUID().toString();ByteArrayOutputStream o=new ByteArrayOutputStream();
