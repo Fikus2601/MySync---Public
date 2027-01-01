@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'cz.mysync.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'cz.mysync.app'
+        minSdk 29
+        targetSdk 35
+        versionCode 21
+        versionName '1.5.4'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

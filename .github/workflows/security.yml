@@ -1,0 +1,30 @@
+name: Security and build
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan tracked files and Git history
+        run: python3 scripts/check-secrets.py
+      - name: Java regression and security tests
+        run: bash test.sh
+      - name: Build unsigned APK for compilation check
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          bash build.sh --unsigned
+      - name: Upload unsigned build (not for installation)
+        uses: actions/upload-artifact@v4
+        with:
+          name: MySync-1.5.4-unsigned
+          path: build/local/MySync-1.5.4-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
