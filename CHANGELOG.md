@@ -1,5 +1,10 @@
 # Přehled změn
 
+## 1.6.1 – 1. 1. 2027
+- Kontextová heuristika cadence lock: samotná shoda při chůzi již není varováním, vyhodnocuje se i tep v okolí, rychlost, kadence a dostupný sklon.
+- Rozpoznání navazujících epizod poloviční kadence bez přemosťování přerušení záznamu. Vysvětlení důvodu a samostatný neutrální stav pro nepotvrzenou shodu.
+- Rozšířené syntetické regresní testy, ochrana proti falešným varováním a zachování podpory běhu a cyklistiky.
+
 ## 1.6 – 1. 1. 2027
 - Chůze jako samostatný sport v nastavení, přehledech, filtrech, validaci FIT a průzkumníku. Výchozí synchronizace vypnutá.
 - Heuristika cadence lock pro chůzi, běh a cyklistiku, graf tepu a kadence, podezřelé úseky a přehled snímačů. Bez úprav souboru.

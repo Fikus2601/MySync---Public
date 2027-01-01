@@ -759,21 +759,24 @@ public final class MainActivity extends Activity {
             caption(c,"Pro vyhodnocení je nutný platný FIT a nejméně minuta spárovaných měření tepu a kadence (alespoň 15 vzorků).",6);
             fitKV(c,"Platné páry",num(result.paired)+" / "+num(result.records));return;
         }
-        String status=result.segments.isEmpty()?"Bez zjištěného podezření":result.high()?"Vysoké podezření":"Podezření";
-        add(c,badge(status,result.segments.isEmpty()?success:warning),8);
+        String status=result.segments.isEmpty()?(result.unconfirmed>0?"Shoda bez dalších známek chyby":"Bez zjištěného podezření"):result.high()?"Vysoké podezření":"Podezření";
+        add(c,badge(status,result.segments.isEmpty()?(result.unconfirmed>0?muted:success):warning),8);
         fitKV(c,"Platné páry",num(result.paired)+" / "+num(result.records));
         fitKV(c,"Spárovaný čas",duration(result.seconds));
         if(!result.segments.isEmpty()){
             fitKV(c,"Podezřelý čas",duration(result.suspectSeconds));
-            caption(c,"Tep se dlouhodobě přibližuje skutečné nebo násobené kadenci. Jde o heuristiku, nikoli důkaz vadného snímače.",7);
+            caption(c,"Posuzuje se shoda tepu s kadencí i změna tepu při podobném pohybu před úsekem nebo po něm. Jde o heuristiku, nikoli důkaz vadného snímače.",7);
             for(int j=0;j<Math.min(5,result.segments.size());j++){
                 CadenceLock.Segment s=result.segments.get(j);
                 divide(c);
                 add(c,text(duration(s.start-result.first)+" – "+duration(s.end-result.first)+" · "+duration(s.duration()),14,ink,true),0);
                 caption(c,(s.high?"Vysoké podezření":"Možná shoda")+" · kadence ×"+s.factor+" · shoda "+Math.round(s.agreement*100)+" % vzorků",4);
-                if(Double.isFinite(s.jump)&&s.jump>=12)caption(c,"Na začátku úseku skok tepu cca "+Math.round(s.jump)+" bpm.",3);
+                if(s.entry||s.exit)caption(c,"Rozdíl tepu v okolí cca "+Math.round(s.jump)+" bpm "+(s.entry&&s.exit?"na obou hranách":s.entry?"před úsekem":"po úseku")+" při podobné kadenci"+(s.stableSpeed?", rychlosti":"")+(s.terrainChecked?" a sklonu.":".") ,3);
+                if(s.dynamic)caption(c,"Tep sleduje i změny kadence.",3);
+                if(s.repeated)caption(c,"Opakovaná shoda při podobném pohybu navazuje na předchozí podezřelý úsek.",3);
             }
-        }else caption(c,"Nenalezen nejméně 60 s dlouhý úsek s převážně shodnými hodnotami (±4 bpm). Kratší nebo jiný typ chyby měření nelze vyloučit.",7);
+        }else caption(c,result.unconfirmed>0?"Nalezená shoda sama o sobě nestačí k závěru. Chybí další známky chyby při podobném pohybu.":"Nenalezen dlouhodobý podezřelý úsek. Kratší nebo jiný typ chyby měření nelze vyloučit.",7);
+        if(result.unconfirmed>0)fitKV(c,"Samotná shoda bez dalších známek",num(result.unconfirmed)+" úseků");
         divide(c);LinearLayout legend=horizontal();
         weight(legend,text("● Tep (bpm)",13,danger,true));
         weight(legend,text("● Kadence ×"+result.factor,13,accent,true));add(c,legend,0);

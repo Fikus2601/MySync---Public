@@ -20,8 +20,8 @@ mapfile -t sources < <(find app/src/main/java "$out/generated" -name '*.java' -p
 (cd "$out/dex"; "$bt/aapt" add ../raw.apk classes.dex)
 "$bt/zipalign" -f 4 "$out/raw.apk" "$out/aligned.apk"
 if [[ "${1:-}" == "--unsigned" ]]; then
-  cp "$out/aligned.apk" "$out/MySync-1.6-unsigned.apk"
+  cp "$out/aligned.apk" "$out/MySync-1.6.1-unsigned.apk"
   exit 0
 fi
-"$bt/apksigner" sign --ks "$KS" --ks-key-alias mysync --ks-pass env:PASS --out "$out/MySync-1.6.apk" "$out/aligned.apk"
-"$bt/apksigner" verify --verbose "$out/MySync-1.6.apk"
+"$bt/apksigner" sign --ks "$KS" --ks-key-alias mysync --ks-pass env:PASS --out "$out/MySync-1.6.1.apk" "$out/aligned.apk"
+"$bt/apksigner" verify --verbose "$out/MySync-1.6.1.apk"

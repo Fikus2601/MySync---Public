@@ -1,4 +1,4 @@
-# Ochrana osobních údajů — MySync 1.6
+# Ochrana osobních údajů — MySync 1.6.1
 
 MySync je nezávislá Android aplikace pro osobní synchronizaci původních sportovních FIT souborů. Nepoužívá vlastní server, účty autora, reklamní SDK ani analytiku. Není produktem Garmin nebo Intervals.icu.
 

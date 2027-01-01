@@ -137,9 +137,9 @@ final class FitExplorer {
         boolean headerPresent=h>=14&&readBits(b,h-2,2,false)!=0;
         Report r=new Report(b,profile,h,(int)end,crc(b,0,b.length)==0,!headerPresent||crc(b,0,h)==0,headerPresent);
         // First pass: descriptions may appear after the first developer value.
-        scan(r,true,(m,t,v)->{if(m==206)description(r,v);else if(m==207)developerId(r,v);});
-        CadenceLock cadence=new CadenceLock();
         final SyncRules.Sport[] sport={null};
+        scan(r,true,(m,t,v)->{if(m==206)description(r,v);else if(m==207)developerId(r,v);else if(m==18)sport[0]=SyncRules.fitSport(integer(raw(v,18,5),-1),integer(raw(v,18,6),-1));});
+        CadenceLock cadence=new CadenceLock(sport[0]);
         scan(r,false,(m,t,v)->{
             if(m==18)sport[0]=SyncRules.fitSport(integer(raw(v,18,5),-1),integer(raw(v,18,6),-1));
             if(m==20){
@@ -148,7 +148,10 @@ final class FitExplorer {
                     cad=number(v,20,4);double frac=number(v,20,53);
                     if(Double.isFinite(cad)&&Double.isFinite(frac))cad+=frac;
                 }
-                cadence.sample(t,hr,cad);
+                double speed=number(v,20,73),alt=number(v,20,78);
+                if(!Double.isFinite(speed))speed=number(v,20,6);
+                if(!Double.isFinite(alt))alt=number(v,20,2);
+                cadence.sample(t,hr,cad,speed,alt);
             }
             r.totalMessages++;r.messages.put(m,r.count(m)+1);
             for(Map.Entry<Key,Value> e:v.entrySet()){
@@ -223,7 +226,7 @@ final class FitExplorer {
             }else{
                 Definition d=defs[local];require(d!=null,"Záznam odkazuje na neznámou lokální definici.");
                 require(++messages<=MAX_MESSAGES&&(values+=d.fields.size())<=MAX_VALUES,"FIT překračuje bezpečný limit počtu záznamů nebo hodnot.");
-                boolean decode=!descriptionsOnly||d.msg==206||d.msg==207;
+                boolean decode=!descriptionsOnly||d.msg==206||d.msg==207||d.msg==18;
                 Map<Key,Value> v=decode?new LinkedHashMap<>():null;
                 long timestamp=-1;
                 if(compressed){

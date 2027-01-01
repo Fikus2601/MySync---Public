@@ -1,14 +1,21 @@
-# MySync 1.6
+# MySync 1.6.1
 
 Datum aktualizace 1. 1. 2027
 
 MySync synchronizuje originální FIT soubory sportovních aktivit z Garmin Connect do existujících aktivit v Intervals.icu. Je určená pro Android 10 a novější. Pravidelná synchronizace funguje bez počítače a bez vlastního serveru.
 
+## Nově ve verzi 1.6.1
+
+- **Kontextová detekce cadence lock:** nejméně 60 s a 80 % vzorků v toleranci ±4 bpm tvoří kandidáta, nikoli automaticky varování. Při chůzi samotná shoda (i s plnou kadencí a vysokou korelací) nestačí.
+- Okolní 30sekundové bloky porovnávají rozdíl tepu nejméně 10 bpm, podobnou kadenci (±5 jednotek FIT), rychlost (±0,35 m/s nebo 12 %), a dostupný odhad sklonu (±5 procentních bodů). Pro přímou kadenci při chůzi lze využít až 90 s souvislého okolí a navazující opakování při podobném pohybu. Zastavení a mezery nepřemosťuje.
+- Běh a cyklistika dále vyhodnocují přímou i dvojnásobnou kadenci. Dlouhodobá dynamická shoda (120 s, shoda ≥85 %, rozsah ≥8, korelace ≥0,8) sama znamená nanejvýš podezření. Vysoké podezření vyžaduje kontext, stabilní rychlost a potvrzení oběma hranami nebo dynamickou shodou; chybějící údaje nesmí být prezentovány jako ověřený sklon.
+- Karta odlišuje samotnou shodu, podezření a vysoké podezření, vysvětluje okolní rozdíl tepu, stabilitu pohybu a případné opakování. Heuristika nemůže záznam potvrdit jako chybný ani určit konkrétní vadný snímač.
+
 ## Nově ve verzi 1.6
 
 - **Chůze** je pátý samostatný sport (Garmin walking, FIT sport 11, Intervals Walk). Synchronizace chůze je ve výchozím stavu vypnutá. Ve filtrech Aktivit lze chůzi zobrazit a prozkoumat její originální FIT i při vypnuté synchronizaci. Turistika (Hike) zůstává samostatný nepodporovaný sport.
 - **Průzkumník FIT → Přehled → Tep a kadence · cadence lock** porovnává spárované časové řady standardního tepu a kadence u chůze, běhu a cyklistiky. Testuje přímou kadenci i dvojnásobek (FIT může ukládat frekvenci cyklů kroku). Kontrola vyžaduje platný CRC, jednu relaci a alespoň 60 s spárovaného času s 15 vzorky; mezery přes 10 s odděluje.
-- Podezřelý úsek vyžaduje alespoň 60 s a 80 % hodnot v toleranci ±4 bpm. Vysoké podezření vyžaduje nejméně 120 s, 85% shodu, změnu kadence alespoň o 8 jednotek po přepočtu a korelaci alespoň 0,8. Konstantní nebo krátká shoda tedy není vysokým podezřením. Graf ukáže tep a vhodný násobek kadence, čas podezřelých úseků, shodu a dostupné snímače. Jde pouze o heuristiku; bez chybějících dat nelze závadu potvrdit ani vyloučit. FIT nepřepisuje.
+- Graf ukáže tep a vhodný násobek kadence, čas podezřelých úseků, shodu a dostupné snímače. FIT nepřepisuje.
 - Staré denní přehledy nemají záznamy chůze, proto se při aktualizaci načtou znovu za vybrané období. Přenosy, klíče, nastavení a historie zůstávají zachovány.
 
 ## Nově ve verzi 1.5.7
@@ -122,7 +129,7 @@ Systémový, světlý a tmavý režim. Pastelové motivy modrý, zelený, fialov
 
 ## Sestavení
 
-Projekt je kompatibilní s Android Studio (AGP 8.7.3, SDK 35). Pro nezávislé sestavení bez Gradle lze spustit `build.sh` s Android SDK a JDK, zip a proměnnými ANDROID_HOME, KS (cesta ke keystore), PASS (heslo). Volitelné BT a JAR přepisují cesty k Android build-tools a android.jar. Výstup je `build/local/MySync-1.6.apk`. Pro kontrolní sestavení bez podpisu spusť `bash build.sh --unsigned`; výstup je `build/local/MySync-1.6-unsigned.apk`, který není určený k instalaci.
+Projekt je kompatibilní s Android Studio (AGP 8.7.3, SDK 35). Pro nezávislé sestavení bez Gradle lze spustit `build.sh` s Android SDK a JDK, zip a proměnnými ANDROID_HOME, KS (cesta ke keystore), PASS (heslo). Volitelné BT a JAR přepisují cesty k Android build-tools a android.jar. Výstup je `build/local/MySync-1.6.1.apk`. Pro kontrolní sestavení bez podpisu spusť `bash build.sh --unsigned`; výstup je `build/local/MySync-1.6.1-unsigned.apk`, který není určený k instalaci.
 
 **Podpisový klíč a heslo nikdy neukládej do GitHubu, běžného zdrojového ZIPu ani do veřejné složky Google Disku.** Uchovej samostatnou privátní zálohu.
 
