@@ -84,7 +84,7 @@ public final class MainActivity extends Activity {
         b.putString("undoHistoryKey",undoHistoryKey);b.putLong("undoHistoryUntil",undoHistoryUntil);
     }
     @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);render(true);}
-    @Override protected void onResume(){super.onResume();if(store!=null)render(true);timer.removeCallbacks(poll);timer.postDelayed(poll,700);}
+    @Override protected void onResume(){super.onResume();if(store!=null){render(true);if(screen.equals("home")||screen.equals("activities"))maybeRefreshAudit();}timer.removeCallbacks(poll);timer.postDelayed(poll,700);}
     @Override protected void onPause(){super.onPause();timer.removeCallbacks(poll);}
     private final Runnable poll=new Runnable(){public void run(){
         if(!isFinishing()&&!isDestroyed()&&store!=null&&!screen.equals("settings")&&!screen.equals("fitExplorer")){
@@ -152,7 +152,7 @@ public final class MainActivity extends Activity {
         LinearLayout head=horizontal();head.setPadding(dp(20),dp(10),dp(20),dp(10));
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.icon);logo.setBackground(shape(accent,12));logo.setClipToOutline(true);
         head.addView(logo,new LinearLayout.LayoutParams(dp(42),dp(42)));
-        LinearLayout brand=vertical();brand.setPadding(dp(10),0,0,0);weight(head,brand);add(brand,text("MySync",25,ink,true),0);caption(brand,"Verze 1.5.6",0);
+        LinearLayout brand=vertical();brand.setPadding(dp(10),0,0,0);weight(head,brand);add(brand,text("MySync",25,ink,true),0);caption(brand,"Verze 1.5.7",0);
         TextView gear=button("⚙",false,()->open("settings"));gear.setTextSize(22);head.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(44)));
         add(root,head,0);
         progressHeading=progressCount=progressActivity=progressPhase=progressResults=progressTime=progressAction=null;progressBar=null;
@@ -228,7 +228,7 @@ public final class MainActivity extends Activity {
             setText(progressAction,q.cancel?"Zastavuji…":"Zastavit");progressAction.setEnabled(!q.cancel);
         }
     }
-    private void open(String s){if(screen.equals("fitExplorer")&&!s.equals("fitExplorer"))clearFit();screen=s;render(false);if(s.equals("activities"))maybeRefreshAudit();}
+    private void open(String s){if(screen.equals("fitExplorer")&&!s.equals("fitExplorer"))clearFit();screen=s;render(false);if(s.equals("activities")||s.equals("home"))maybeRefreshAudit();}
     private String time(long millis){
         if(millis<=0)return "Zatím neproběhlo";
         return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d. M. yyyy, HH:mm",Locale.forLanguageTag("cs-CZ")));
@@ -291,7 +291,9 @@ public final class MainActivity extends Activity {
     }
     private LocalDate rangeTo(){return auditDays==0&&auditTo!=null?auditTo:LocalDate.now();}
     private LocalDate rangeFrom(){return auditDays==0&&auditFrom!=null?auditFrom:rangeTo().minusDays(Math.max(1,auditDays)-1);}
-    private int auditMask(){return auditSport==0?store.sportsMask():auditSport;}
+    private int auditMask(){return ActivityFilters.sportMask(auditSport,store.sportsMask());}
+    /** Shared stats selection for both screens. List's status filter never changes counts. */
+    private AuditCache.View selectedAudit(){return AuditCache.read(store,rangeFrom(),rangeTo(),auditMask());}
     private String periodLabel(){
         return auditDays==0?shortDate(rangeFrom())+" – "+shortDate(rangeTo()):auditDays==1?"Dnes":"Posledních "+auditDays+" dní";
     }
@@ -362,10 +364,12 @@ public final class MainActivity extends Activity {
         }
     }
     private void homeAudit(){
-        LocalDate today=LocalDate.now();AuditCache.View data=AuditCache.read(store,today.minusDays(6),today,store.sportsMask());
+        AuditCache.View data=selectedAudit();
         LinearLayout c=card(body,12);LinearLayout header=horizontal();weight(header,text("Kompletnost aktivit",17,ink,true));
-        header.addView(text("7 dní",12,muted,false));add(c,header,0);
-        if(store.sportsMask()==0)caption(c,"Žádné sporty povoleny.",8);
+        TextView refresh=button("↻",false,this::refreshAudit);refresh.setTextSize(20);refresh.setContentDescription("Obnovit kompletnost aktivit");
+        header.addView(refresh,new LinearLayout.LayoutParams(dp(42),dp(40)));add(c,header,0);
+        caption(c,periodLabel()+" · "+sportLabel(),5);
+        if(auditMask()==0)caption(c,"Žádné sporty ve výběru.",8);
         else if(data.loaded>0){
             LinearLayout r=horizontal();r.addView(new CompletenessRing(data),new LinearLayout.LayoutParams(dp(108),dp(108)));
             LinearLayout counts=vertical();counts.setPadding(dp(10),0,0,0);weight(r,counts);
@@ -375,19 +379,20 @@ public final class MainActivity extends Activity {
             if(data.counts.unverified>0)countLine(counts,"FIT neověřen",data.counts.unverified,warning);
             if(data.counts.error>0)countLine(counts,"Chyby",data.counts.error,danger);
             add(c,r,8);
-            if(data.complete()&&data.counts.garmin==0)caption(c,"Žádné zaznamenané aktivity v povolených sportech.",4);
+            if(data.complete()&&data.counts.garmin==0)caption(c,"Žádné zaznamenané aktivity ve vybraných sportech.",4);
             if(data.counts.onlyIntervals>0)caption(c,"Pouze v načteném seznamu Intervals: "+data.counts.onlyIntervals,4);
         }
         cacheCaption(c,data);
         buttonTo(c,"Zobrazit aktivity  ›",false,10,()->{auditLimit=40;open("activities");});
     }
     private void maybeRefreshAudit(){
-        if(store.hasKeys()&&!Engine.BUSY.get()&&dataConnection()&&(!store.wifi()||wifiConnected())){
-            AuditCache.View v=AuditCache.read(store,rangeFrom(),rangeTo(),auditMask());
-            if(!v.complete())refreshAudit();
+        if(auditMask()!=0&&store.hasKeys()&&!Engine.BUSY.get()&&dataConnection()&&(!store.wifi()||wifiConnected())){
+            AuditCache.View v=selectedAudit();
+            if(!v.complete())refreshAudit(true);
         }
     }
-    private void refreshAudit(){
+    private void refreshAudit(){refreshAudit(false);}
+    private void refreshAudit(boolean silent){
         if(!idle())return;
         if(!store.hasKeys()){open("settings");toast("Nejprve ulož oba API klíče.");return;}
         if(store.wifi()&&!wifiConnected()){toast("Je zapnutá synchronizace pouze přes Wi-Fi.");return;}
@@ -395,7 +400,7 @@ public final class MainActivity extends Activity {
         LocalDate from=rangeFrom(),to=rangeTo();
         new Thread(()->{
             boolean ok=Engine.refreshAudit(this,from,to,msg->{});
-            runOnUiThread(()->{if(!isDestroyed()){render(true);toast(ok?"Aktivity načteny.":"Načtení se nezdařilo. Uložený přehled zůstává.");}});
+            runOnUiThread(()->{if(!isDestroyed()){render(true);if(!silent||!ok)toast(ok?"Aktivity načteny.":"Načtení se nezdařilo. Uložený přehled zůstává.");}});
         },"mysync-audit").start();
         timer.postDelayed(()->{if(!isDestroyed())render(true);},100);
     }
@@ -462,7 +467,7 @@ public final class MainActivity extends Activity {
         TextView refresh=button("↻",false,this::refreshAudit);refresh.setTextSize(23);refresh.setContentDescription("Obnovit přehled aktivit");
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(48),-2);rp.leftMargin=dp(8);controls.addView(refresh,rp);add(body,controls,8);
         buttonTo(body,sportLabel()+"  ▾",false,6,this::sportDialog);
-        AuditCache.View data=AuditCache.read(store,rangeFrom(),rangeTo(),auditMask());AuditRules.Counts counts=data.counts;
+        AuditCache.View data=selectedAudit();AuditRules.Counts counts=data.counts;
         LinearLayout stats=card(body,10),metrics=horizontal();
         metric(metrics,"Garmin",dashIfNoData(data,counts.garmin),ink);metric(metrics,"Intervals",dashIfNoData(data,counts.intervals),ink);
         metric(metrics,"FIT ověřen",dashIfNoData(data,counts.verified),success);add(stats,metrics,0);
@@ -504,7 +509,7 @@ public final class MainActivity extends Activity {
     private void auditDetail(){
         LinearLayout header=horizontal();TextView back=button("‹",false,()->open("activities"));back.setTextSize(24);back.setContentDescription("Zpět na aktivity");
         header.addView(back,new LinearLayout.LayoutParams(dp(48),-2));TextView head=text("Detail aktivity",22,ink,true);head.setPadding(dp(10),0,0,0);weight(header,head);add(body,header,4);
-        AuditCache.Item item=null;AuditCache.View data=AuditCache.read(store,rangeFrom(),rangeTo(),auditMask());
+        AuditCache.Item item=null;AuditCache.View data=selectedAudit();
         for(AuditCache.Item candidate:data.items)if(detailGid.equals(candidate.row.source.gid)){item=candidate;break;}
         if(item==null){LinearLayout empty=card(body,8);caption(empty,"Aktivita už není v aktuálním přehledu.",0);return;}
         final AuditCache.Item current=item;AuditRules.Row row=current.row;AuditRules.Source source=row.source;
@@ -933,7 +938,7 @@ public final class MainActivity extends Activity {
         return link;
     }
     private void event(JSONObject a,LinearLayout parent){
-        HistoryCard box=new HistoryCard(a);box.setOrientation(LinearLayout.VERTICAL);box.setBackground(shape(surface,18));box.setPadding(dp(16),dp(15),dp(16),dp(15));add(parent,box,8);
+        HistoryCard historyCard=new HistoryCard(a);add(parent,historyCard,8);LinearLayout box=historyCard.content;
         LinearLayout r=horizontal();LinearLayout left=vertical();weight(r,left);
         add(left,text(a.optString("name","Aktivita"),15,ink,true),0);
         String date=a.optString("date");if(date.length()>16)date=date.substring(0,16).replace('T',' ');caption(left,date,3);
@@ -988,32 +993,71 @@ public final class MainActivity extends Activity {
         });undo.setMinHeight(dp(40));bar.addView(undo,new LinearLayout.LayoutParams(-2,-2));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(dp(12),0,dp(12),dp(4));parent.addView(bar,lp);undoBar=bar;
     }
-    private final class HistoryCard extends LinearLayout {
+    /** Draw the revealed action behind the foreground. All geometry is in the stationary wrapper. */
+    private final class DeleteAction extends View {
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float reveal;
+        DeleteAction(){super(MainActivity.this);setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
+        void reveal(float width){reveal=width;invalidate();}
+        @Override protected void onDraw(Canvas c){
+            super.onDraw(c);if(reveal<=0)return;
+            float left=getWidth()-reveal,cx=left+reveal/2f,cy=getHeight()/2f;
+            c.save();c.clipRect(left,0,getWidth(),getHeight());
+            c.drawColor(0xffc93649);
+            if(reveal>=dp(28)){
+                boolean label=reveal>=dp(60);
+                float y=label?cy-dp(11):cy;
+                p.setStyle(Paint.Style.STROKE);p.setColor(Color.WHITE);p.setStrokeWidth(dp(2));p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+                // White bin, lid and handle, independently of the phone's emoji font.
+                c.drawRoundRect(cx-dp(8),y-dp(6),cx+dp(8),y+dp(11),dp(2),dp(2),p);
+                c.drawLine(cx-dp(11),y-dp(7),cx+dp(11),y-dp(7),p);
+                c.drawRoundRect(cx-dp(4),y-dp(11),cx+dp(4),y-dp(7),dp(1),dp(1),p);
+                c.drawLine(cx-dp(3),y-dp(2),cx-dp(3),y+dp(7),p);
+                c.drawLine(cx+dp(3),y-dp(2),cx+dp(3),y+dp(7),p);
+                if(label){p.setStyle(Paint.Style.FILL);p.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(dp(14));c.drawText("Smazat",cx,cy+dp(23),p);}
+            }
+            c.restore();
+        }
+    }
+    private final class HistoryCard extends FrameLayout {
         final JSONObject row;final float slop=ViewConfiguration.get(MainActivity.this).getScaledTouchSlop();
+        final LinearLayout content;final DeleteAction action;
         float downX,downY;boolean swipe;boolean longUsed;
         HistoryCard(JSONObject row){
             super(MainActivity.this);this.row=row;setClickable(true);setLongClickable(true);
+            setBackground(shape(surface,18));setClipToOutline(true);setClipChildren(true);
+            action=new DeleteAction();addView(action,new FrameLayout.LayoutParams(-1,-1));
+            content=vertical();content.setBackground(shape(surface,18));content.setPadding(dp(16),dp(15),dp(16),dp(15));
+            addView(content,new FrameLayout.LayoutParams(-1,-2));
             setOnLongClickListener(v->{longUsed=true;removeHistory(row);return true;});
         }
-        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e){
+        void showReveal(float dx){
+            float width=HistoryRules.revealWidth(dx,getWidth());
+            content.setTranslationX(-width);action.reveal(width);
+        }
+        void beginSwipe(float dx){
+            swipe=true;cancelLongPress();setPressed(false);getParent().requestDisallowInterceptTouchEvent(true);
+            showReveal(dx);
+        }
+        @Override public boolean onInterceptTouchEvent(MotionEvent e){
             switch(e.getActionMasked()){
-                case MotionEvent.ACTION_DOWN:downX=e.getRawX();downY=e.getRawY();swipe=false;longUsed=false;break;
+                case MotionEvent.ACTION_DOWN:downX=e.getRawX();downY=e.getRawY();swipe=false;longUsed=false;showReveal(0);break;
                 case MotionEvent.ACTION_MOVE:
                     if(!longUsed&&HistoryRules.horizontal(e.getRawX()-downX,e.getRawY()-downY,slop)){
-                        swipe=true;getParent().requestDisallowInterceptTouchEvent(true);return true;
+                        beginSwipe(e.getRawX()-downX);return true;
                     }break;
             }
             return super.onInterceptTouchEvent(e);
         }
         @Override public boolean onTouchEvent(MotionEvent e){
             float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
-            if(e.getActionMasked()==MotionEvent.ACTION_MOVE&&!longUsed&&HistoryRules.horizontal(dx,dy,slop)){
-                if(!swipe){swipe=true;cancelLongPress();getParent().requestDisallowInterceptTouchEvent(true);}
-                setTranslationX(Math.max(-getWidth()/2f,dx));return true;
+            if(e.getActionMasked()==MotionEvent.ACTION_MOVE&&!longUsed){
+                if(swipe){showReveal(dx);return true;}
+                if(HistoryRules.horizontal(dx,dy,slop)){beginSwipe(dx);return true;}
             }
             if(swipe){
                 if(e.getActionMasked()==MotionEvent.ACTION_UP||e.getActionMasked()==MotionEvent.ACTION_CANCEL){
-                    setTranslationX(0);swipe=false;setPressed(false);
+                    showReveal(0);swipe=false;setPressed(false);
                     if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
                     if(e.getActionMasked()==MotionEvent.ACTION_UP&&HistoryRules.deleteSwipe(dx,dy,getWidth(),slop))removeHistory(row);
                 }
@@ -1178,7 +1222,7 @@ public final class MainActivity extends Activity {
             r.setBackground(shape(chosen?soft:surface,12,chosen?accent:border));View swatch=new View(this);swatch.setBackground(shape(LIGHT_ACC[j],99));r.addView(swatch,new LinearLayout.LayoutParams(dp(25),dp(25)));
             TextView t=text(NAMES[j],15,ink,true);t.setPadding(dp(10),0,0,0);weight(r,t);if(chosen)r.addView(text("✓",18,accent,true));r.setOnClickListener(v->{store.prefs.edit().putString("color",key).apply();render(true);});add(look,r,6);
         }
-        LinearLayout about=card(body,12);title(about,"O aplikaci");caption(about,"MySync 1.5.6 · 1. 1. 2027\nData se přenášejí přímo mezi Garmin Connect a Intervals.icu. Klíče zůstávají v telefonu.",7);
+        LinearLayout about=card(body,12);title(about,"O aplikaci");caption(about,"MySync 1.5.7 · 1. 1. 2027\nData se přenášejí přímo mezi Garmin Connect a Intervals.icu. Klíče zůstávají v telefonu.",7);
     }
     private void confirmErase(boolean all){
         if(!idle())return;

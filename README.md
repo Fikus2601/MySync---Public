@@ -1,8 +1,14 @@
-# MySync 1.5.6
+# MySync 1.5.7
 
 Datum aktualizace 1. 1. 2027
 
 MySync synchronizuje originální FIT soubory sportovních aktivit z Garmin Connect do existujících aktivit v Intervals.icu. Je určená pro Android 10 a novější. Pravidelná synchronizace funguje bez počítače a bez vlastního serveru.
+
+## Nově ve verzi 1.5.7
+
+- Při přejetí záznamu historie doleva se pod posouvanou kartou odkrývá červené pozadí s bílým košem a textem **Smazat**. Krátké gesto kartu vrátí zpět; delší gesto ji skryje a nabídne dvousekundové vrácení.
+- Karta **Kompletnost aktivit** na hlavní obrazovce využívá stejný výběr období a sportu jako Aktivity. Filtr stavu mění pouze seznam, ne jmenovatel kompletnosti. Chybějící denní přehledy se načtou při vstupu do těchto obrazovek, pokud jsou dostupné obě služby; tlačítko obnovení umožňuje aktualizovat data ručně.
+- Nastavení rozsahu automatické synchronizace a podporovaných sportů se tím nemění.
 
 ## Nově ve verzi 1.5.6
 
@@ -109,7 +115,7 @@ Systémový, světlý a tmavý režim. Pastelové motivy modrý, zelený, fialov
 
 ## Sestavení
 
-Projekt je kompatibilní s Android Studio (AGP 8.7.3, SDK 35). Pro nezávislé sestavení bez Gradle lze spustit `build.sh` s Android SDK a JDK, zip a proměnnými ANDROID_HOME, KS (cesta ke keystore), PASS (heslo). Volitelné BT a JAR přepisují cesty k Android build-tools a android.jar. Výstup je `build/local/MySync-1.5.4.apk`. Pro kontrolní sestavení bez podpisu spusť `bash build.sh --unsigned`; výstup je `build/local/MySync-1.5.6-unsigned.apk`, který není určený k instalaci.
+Projekt je kompatibilní s Android Studio (AGP 8.7.3, SDK 35). Pro nezávislé sestavení bez Gradle lze spustit `build.sh` s Android SDK a JDK, zip a proměnnými ANDROID_HOME, KS (cesta ke keystore), PASS (heslo). Volitelné BT a JAR přepisují cesty k Android build-tools a android.jar. Výstup je `build/local/MySync-1.5.4.apk`. Pro kontrolní sestavení bez podpisu spusť `bash build.sh --unsigned`; výstup je `build/local/MySync-1.5.7-unsigned.apk`, který není určený k instalaci.
 
 **Podpisový klíč a heslo nikdy neukládej do GitHubu, běžného zdrojového ZIPu ani do veřejné složky Google Disku.** Uchovej samostatnou privátní zálohu.
 

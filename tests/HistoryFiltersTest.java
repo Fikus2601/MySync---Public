@@ -20,6 +20,14 @@ public final class HistoryFiltersTest {
         expect(!HistoryRules.deleteSwipe(-120,110,300,8),"vertical/diagonal scroll does not delete");
         expect(!HistoryRules.deleteSwipe(120,1,300,8),"right swipe does not delete");
         expect(HistoryRules.UNDO_MS==2000&&HistoryRules.canUndo(1999,2000)&&!HistoryRules.canUndo(2000,2000),"undo exactly 2 seconds");
+        expect(ActivityFilters.sportMask(0,5)==5,"shared home and activity selection uses enabled sports");
+        expect(ActivityFilters.sportMask(2,5)==2&&ActivityFilters.sportMask(15,1)==15,"explicit sport selection overrides enabled sports only for display");
+        expect(ActivityFilters.sportMask(0,0)==0,"empty enabled sport selection");
+        expect(HistoryRules.revealWidth(20,300)==0&&HistoryRules.revealWidth(0,300)==0,"right/rest drag reveals nothing");
+        expect(HistoryRules.revealWidth(-40,300)==40,"red reveal follows drag");
+        expect(HistoryRules.revealWidth(-500,300)==150,"reveal constrained to half card width");
+        expect(HistoryRules.revealWidth(-90,300)>=75&&HistoryRules.deleteSwipe(-90,5,300,8),"revealed action visible at deletion threshold");
+        expect(HistoryRules.revealWidth(-10,300)==10&&!HistoryRules.deleteSwipe(-10,0,300,8),"short drag reveals without deleting");
         System.out.println("History/filter tests passed: "+n);
     }
 }

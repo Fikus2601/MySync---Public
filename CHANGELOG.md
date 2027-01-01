@@ -1,5 +1,10 @@
 # Přehled změn
 
+## 1.5.7 – 1. 1. 2027
+- Swipe historie odkrývá červenou plochu, bílou ikonu koše a text Smazat; krátký pohyb neodstraní položku.
+- Kompletnost hlavního přehledu respektuje období a sporty z Aktivit; filtr stavu statistiku nemění.
+- Na hlavním přehledu je možné obnovit údaje za vybrané období. Funkce periodické synchronizace zůstává stejná.
+
 ## 1.5.6 – 1. 1. 2027
 - Uložení filtrů Aktivit napříč spuštěními, včetně vlastního rozsahu.
 - Přejetí doleva nebo dlouhé podržení skryje vybraný záznam historie; vrácení do 2 sekund.

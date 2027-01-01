@@ -17,6 +17,7 @@ final class ActivityFilters {
         this.state=state>=0&&state<=2?state:0;
         this.from=this.days==0?a:null;this.to=this.days==0?b:null;
     }
+    static int sportMask(int selection,int enabled){return selection==0?enabled:selection;}
     LocalDate to(LocalDate today){return days==0?to:today;}
     LocalDate from(LocalDate today){return days==0?from:today.minusDays(days-1);}
 }
