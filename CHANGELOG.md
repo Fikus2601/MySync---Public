@@ -1,5 +1,11 @@
 # Přehled změn
 
+## 1.5.6 – 1. 1. 2027
+- Uložení filtrů Aktivit napříč spuštěními, včetně vlastního rozsahu.
+- Přejetí doleva nebo dlouhé podržení skryje vybraný záznam historie; vrácení do 2 sekund.
+- Technická potvrzení, stav zpracování a data v obou službách beze změny.
+- Osobní sestavení používá původní loga, veřejný zdrojový kód neutrální ikony.
+
 ## 1.5.5 – 1. 1. 2027
 - Hromadná kontrola neověřených originálních FIT ve vybraném období a sportech pouze čtením z obou služeb.
 - Shoda skutečných bajtů po rozbalení gzip potvrzuje identitu originálu; odlišnost nebo chyba nevyvolá přepis, výsledek je v historii a detailu.

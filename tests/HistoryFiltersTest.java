@@ -1,0 +1,25 @@
+package cz.mysync.app;
+import java.time.LocalDate;
+public final class HistoryFiltersTest {
+    static int n;
+    static void expect(boolean ok,String name){if(!ok)throw new AssertionError(name);n++;System.out.println("PASS "+name);}
+    public static void main(String[] args){
+        LocalDate today=LocalDate.of(2027,1,1);
+        ActivityFilters f=new ActivityFilters(30,2,1,"","",today);
+        expect(f.days==30&&f.sport==2&&f.state==1,"selected filters retained");
+        expect(f.from(today).equals(today.minusDays(29))&&f.to(today).equals(today),"relative 30 days");
+        expect(f.from(today.plusDays(2)).equals(today.minusDays(27)),"relative period moves");
+        ActivityFilters custom=new ActivityFilters(0,15,2,"2026-12-10","2026-12-20",today);
+        expect(custom.days==0&&custom.from(today.plusDays(1)).equals(LocalDate.of(2026,12,10))&&custom.to(today.plusDays(1)).equals(LocalDate.of(2026,12,20)),"absolute dates retained");
+        ActivityFilters invalid=new ActivityFilters(0,3,-1,"2027-01-02","2027-01-01",today);
+        expect(invalid.days==7&&invalid.sport==0&&invalid.state==0,"invalid saved filters reset safely");
+        expect(PrivacyRules.retainOnAccountChange("activity_days")&&PrivacyRules.retainOnAccountChange("activity_state"),"filter retained on account change");
+        expect(!PrivacyRules.retainOnAccountChange("history")&&!PrivacyRules.retainOnAccountChange("hideId"),"history cleared on account change");
+        expect(HistoryRules.deleteSwipe(-100,10,300,8),"left swipe deletes");
+        expect(!HistoryRules.deleteSwipe(-70,10,300,8),"short swipe does not delete");
+        expect(!HistoryRules.deleteSwipe(-120,110,300,8),"vertical/diagonal scroll does not delete");
+        expect(!HistoryRules.deleteSwipe(120,1,300,8),"right swipe does not delete");
+        expect(HistoryRules.UNDO_MS==2000&&HistoryRules.canUndo(1999,2000)&&!HistoryRules.canUndo(2000,2000),"undo exactly 2 seconds");
+        System.out.println("History/filter tests passed: "+n);
+    }
+}

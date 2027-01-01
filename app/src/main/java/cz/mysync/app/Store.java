@@ -14,6 +14,7 @@ final class Store {
     final SharedPreferences prefs;
     private final Context context;
     private static final Object MIGRATION_LOCK=new Object();
+    private static final Object HISTORY_LOCK=new Object();
     Store(Context context){
         this.context=context.getApplicationContext();
         prefs=this.context.getSharedPreferences("mysync",Context.MODE_PRIVATE);
@@ -154,8 +155,50 @@ final class Store {
     void service(String name,String status){prefs.edit().putString(name+"_status",status).remove(name+"_error").putLong("verified_at",System.currentTimeMillis()).apply();}
     String service(String name){return prefs.getString(name+"_status","Neověřeno");}
     JSONArray history(){try{return new JSONArray(prefs.getString("history","[]"));}catch(Exception e){return new JSONArray();}}
-    synchronized void log(String id,String gid,String name,String date,String status,String detail){
-        try {
+    JSONArray visibleHistory(){
+        JSONArray visible=new JSONArray(),all=history();
+        for(int i=0;i<all.length();i++){JSONObject row=all.optJSONObject(i);if(row!=null&&!row.optBoolean("hidden"))visible.put(row);}
+        return visible;
+    }
+    ActivityFilters filters(){
+        return new ActivityFilters(prefs.getInt("activity_days",7),prefs.getInt("activity_sport",0),prefs.getInt("activity_state",0),
+            prefs.getString("activity_from",""),prefs.getString("activity_to",""),java.time.LocalDate.now());
+    }
+    void saveFilters(ActivityFilters f){
+        prefs.edit().putInt("activity_days",f.days).putInt("activity_sport",f.sport).putInt("activity_state",f.state)
+            .putString("activity_from",f.from==null?"":f.from.toString()).putString("activity_to",f.to==null?"":f.to.toString()).apply();
+    }
+    // Hide only the selected history event. The raw receipt is still used by AuditCache.
+    String hideHistory(JSONObject selected){
+        synchronized(HISTORY_LOCK){
+            JSONArray all=history();
+            try{
+                for(int i=0;i<all.length();i++){
+                    JSONObject row=all.optJSONObject(i);
+                    if(row==null||row.optBoolean("hidden")||!row.toString().equals(selected.toString()))continue;
+                    String key=UUID.randomUUID().toString();
+                    row.put("hidden",true).put("hideId",key);
+                    return prefs.edit().putString("history",all.toString()).commit()?key:null;
+                }
+            }catch(JSONException ignored){}
+            return null;
+        }
+    }
+    boolean undoHistory(String key){
+        synchronized(HISTORY_LOCK){
+            JSONArray all=history();
+            for(int i=0;i<all.length();i++){
+                JSONObject row=all.optJSONObject(i);
+                if(row!=null&&row.optBoolean("hidden")&&key.equals(row.optString("hideId"))){
+                    row.remove("hidden");row.remove("hideId");
+                    return prefs.edit().putString("history",all.toString()).commit();
+                }
+            }
+            return false;
+        }
+    }
+    void log(String id,String gid,String name,String date,String status,String detail){
+        synchronized(HISTORY_LOCK){try {
             JSONArray old=history(),next=new JSONArray();
             JSONObject row=new JSONObject().put("id",id).put("gid",gid).put("name",name).put("date",date)
                 .put("status",status).put("detail",detail).put("at",System.currentTimeMillis());
@@ -164,7 +207,7 @@ final class Store {
             SharedPreferences.Editor edit=prefs.edit().putString("history",next.toString());
             if(status.equals("Hotovo")||status.equals("Již aktuální"))edit.putBoolean("done."+id+"."+gid,true);
             edit.commit();
-        }catch(JSONException ignored){}
+        }catch(JSONException ignored){} }
     }
     List<VerificationTicket> tickets(){
         List<VerificationTicket> list=new ArrayList<>();
@@ -178,8 +221,8 @@ final class Store {
     int verificationCount(String status){
         int n=0;for(VerificationTicket ticket:tickets())if(status.equals(ticket.status))n++;return n;
     }
-    synchronized void saveVerification(VerificationTicket ticket)throws Exception{
-        JSONArray old=history(),next=new JSONArray();
+    void saveVerification(VerificationTicket ticket)throws Exception{
+        synchronized(HISTORY_LOCK){JSONArray old=history(),next=new JSONArray();
         JSONObject row=new JSONObject().put("id",ticket.id).put("gid",ticket.gid)
             .put("name",ticket.name).put("date",ticket.date).put("status",ticket.status)
             .put("detail",ticket.historyDetail()).put("at",System.currentTimeMillis()).put("verifyId",ticket.key());
@@ -192,7 +235,7 @@ final class Store {
             .putBoolean("done."+ticket.id+"."+ticket.gid,true);
         if(VerifyRules.success(ticket.status))edit.remove(ticket.key()).putLong(AuditCache.proofKey(ticket.id,ticket.gid),System.currentTimeMillis());
         else edit.putString(ticket.key(),ticket.json().toString());
-        if(!edit.commit())throw new java.io.IOException("Stav ověření nelze uložit.");
+        if(!edit.commit())throw new java.io.IOException("Stav ověření nelze uložit.");}
     }
     boolean done(String id,String gid){return prefs.getBoolean("done."+id+"."+gid,false);}
     int total(){
