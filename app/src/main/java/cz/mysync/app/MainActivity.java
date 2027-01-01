@@ -152,7 +152,7 @@ public final class MainActivity extends Activity {
         LinearLayout head=horizontal();head.setPadding(dp(20),dp(10),dp(20),dp(10));
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.icon);logo.setBackground(shape(accent,12));logo.setClipToOutline(true);
         head.addView(logo,new LinearLayout.LayoutParams(dp(42),dp(42)));
-        LinearLayout brand=vertical();brand.setPadding(dp(10),0,0,0);weight(head,brand);add(brand,text("MySync",25,ink,true),0);caption(brand,"Verze 1.5.7",0);
+        LinearLayout brand=vertical();brand.setPadding(dp(10),0,0,0);weight(head,brand);add(brand,text("MySync",25,ink,true),0);caption(brand,"Verze 1.6",0);
         TextView gear=button("⚙",false,()->open("settings"));gear.setTextSize(22);head.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(44)));
         add(root,head,0);
         progressHeading=progressCount=progressActivity=progressPhase=progressResults=progressTime=progressAction=null;progressBar=null;
@@ -320,11 +320,11 @@ public final class MainActivity extends Activity {
         }
     }
     private String sportGlyph(SyncRules.Sport sport){
-        switch(sport){case RUN:return "🏃";case CYCLE:return "🚴";case SWIM:return "🏊";default:return "🏋";}
+        switch(sport){case RUN:return "🏃";case CYCLE:return "🚴";case SWIM:return "🏊";case WALK:return "🚶";default:return "🏋";}
     }
     private int sportColor(SyncRules.Sport sport){
         switch(sport){case RUN:return dark?0xff92b7ff:0xff5598ec;case CYCLE:return dark?0xff73e4b7:0xff29b781;
-            case SWIM:return dark?0xffc7a6ff:0xff9d78e4;default:return dark?0xffffbc83:0xffeda75f;}
+            case SWIM:return dark?0xffc7a6ff:0xff9d78e4;case WALK:return dark?0xfff0d978:0xffb39426;default:return dark?0xffffbc83:0xffeda75f;}
     }
     private void cacheCaption(LinearLayout parent,AuditCache.View data){
         if(data.loaded==0)caption(parent,"Přehled zatím nebyl načten.",8);
@@ -423,8 +423,8 @@ public final class MainActivity extends Activity {
         }));d.show();
     }
     private void sportDialog(){
-        String[] labels={"Povolené sporty","Všechny podporované sporty","Běh","Cyklistika","Plavání","Silové cvičení"};
-        int[] masks={0,15,1,2,4,8};int selected=0;for(int j=0;j<masks.length;j++)if(masks[j]==auditSport)selected=j;
+        String[] labels={"Povolené sporty","Všechny podporované sporty","Běh","Cyklistika","Plavání","Silové cvičení","Chůze"};
+        int[] masks={0,AuditRules.ALL_SPORTS,1,2,4,8,16};int selected=0;for(int j=0;j<masks.length;j++)if(masks[j]==auditSport)selected=j;
         new AlertDialog.Builder(this,dialogTheme()).setTitle("Zobrazit sporty").setSingleChoiceItems(labels,selected,(d,w)->{
             auditSport=masks[w];rememberActivityFilters();auditLimit=40;d.dismiss();render(false);
         }).setNegativeButton("Zrušit",null).show();
@@ -738,6 +738,7 @@ public final class MainActivity extends Activity {
         qualityRow(quality,"Doba kontaktu se zemí",r.get(20,41));qualityRow(quality,"Délka kroku",r.get(20,85));
         qualityRow(quality,"Aerobní tréninkový efekt",r.get(18,24));qualityRow(quality,"Anaerobní tréninkový efekt",r.get(18,137));
         caption(quality,"Podezřelá = alespoň 20 shodných platných hodnot u vybraného průběhového pole. Nejde o diagnózu poruchy snímače.",10);
+        cadenceQuality(r);
         LinearLayout info=card(body,10);title(info,"Typy zpráv");
         int shown=0;for(Map.Entry<Integer,Long> e:r.messages.entrySet()){if(shown++>=80){caption(info,"Další typy zpráv jsou dostupné v metrikách a exportu.",7);break;}fitKV(info,r.profile.message(e.getKey())+" ("+e.getKey()+")",num(e.getValue()));}
         LinearLayout exports=card(body,10);title(exports,"Soubor a export");
@@ -745,6 +746,81 @@ public final class MainActivity extends Activity {
         buttonTo(exports,"CSV · přehled všech polí",false,7,()->exportFit(FIT_CSV,null));
         buttonTo(exports,"CSV · všechny zaznamenané hodnoty",false,7,()->exportFit(FIT_RAW,null));
         caption(exports,"Export může obsahovat polohu, zdravotní údaje i identifikátory zařízení. CSV export lze přerušit a je omezen na 64 MiB.",8);
+    }
+    private void cadenceQuality(FitExplorer.Report r){
+        CadenceLock.Result result=r.cadenceLock;
+        if(result==null)return;
+        LinearLayout c=card(body,10);title(c,"Tep a kadence · cadence lock");
+        if(!result.supported){
+            caption(c,"Kontrola je určená pro jednu relaci chůze, běhu nebo cyklistiky.",7);return;
+        }
+        if(!result.adequate){
+            add(c,badge("Nedostatek spolehlivých dat",warning),8);
+            caption(c,"Pro vyhodnocení je nutný platný FIT a nejméně minuta spárovaných měření tepu a kadence (alespoň 15 vzorků).",6);
+            fitKV(c,"Platné páry",num(result.paired)+" / "+num(result.records));return;
+        }
+        String status=result.segments.isEmpty()?"Bez zjištěného podezření":result.high()?"Vysoké podezření":"Podezření";
+        add(c,badge(status,result.segments.isEmpty()?success:warning),8);
+        fitKV(c,"Platné páry",num(result.paired)+" / "+num(result.records));
+        fitKV(c,"Spárovaný čas",duration(result.seconds));
+        if(!result.segments.isEmpty()){
+            fitKV(c,"Podezřelý čas",duration(result.suspectSeconds));
+            caption(c,"Tep se dlouhodobě přibližuje skutečné nebo násobené kadenci. Jde o heuristiku, nikoli důkaz vadného snímače.",7);
+            for(int j=0;j<Math.min(5,result.segments.size());j++){
+                CadenceLock.Segment s=result.segments.get(j);
+                divide(c);
+                add(c,text(duration(s.start-result.first)+" – "+duration(s.end-result.first)+" · "+duration(s.duration()),14,ink,true),0);
+                caption(c,(s.high?"Vysoké podezření":"Možná shoda")+" · kadence ×"+s.factor+" · shoda "+Math.round(s.agreement*100)+" % vzorků",4);
+                if(Double.isFinite(s.jump)&&s.jump>=12)caption(c,"Na začátku úseku skok tepu cca "+Math.round(s.jump)+" bpm.",3);
+            }
+        }else caption(c,"Nenalezen nejméně 60 s dlouhý úsek s převážně shodnými hodnotami (±4 bpm). Kratší nebo jiný typ chyby měření nelze vyloučit.",7);
+        divide(c);LinearLayout legend=horizontal();
+        weight(legend,text("● Tep (bpm)",13,danger,true));
+        weight(legend,text("● Kadence ×"+result.factor,13,accent,true));add(c,legend,0);
+        CadenceGraph graph=new CadenceGraph(result);
+        LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,dp(180));gp.topMargin=dp(8);c.addView(graph,gp);
+        caption(c,"Čas od prvního časovaného záznamu. Kadence je škálovaná jen pro graf podle nejsilnějšího úseku; originál se nemění. Oranžově jsou podezřelé úseky.",7);
+        if(!r.devices.isEmpty()){
+            ArrayList<String> names=new ArrayList<>();
+            for(FitExplorer.Device d:r.devices)if(!d.recorder&&names.size()<3)names.add(d.name(r.profile));
+            if(!names.isEmpty())caption(c,"Zaznamenaná zařízení: "+String.join(" · ",names)+". FIT nemusí jednoznačně označovat zdroj každé hodnoty.",8);
+            buttonTo(c,"Přehled snímačů",false,8,()->{fitTab=2;render(false);});
+        }
+    }
+    private final class CadenceGraph extends View{
+        final CadenceLock.Result r;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        CadenceGraph(CadenceLock.Result r){super(MainActivity.this);this.r=r;setContentDescription("Graf tepu a kadence v čase, s vyznačením podezřelých úseků");}
+        @Override protected void onDraw(Canvas c){
+            super.onDraw(c);float left=dp(36),right=getWidth()-dp(8),top=dp(8),bottom=getHeight()-dp(22);
+            if(right<=left||bottom<=top||r.last<=r.first)return;
+            double lo=40,hi=240;
+            for(CadenceLock.Point q:r.points)if(Double.isFinite(q.hr)&&Double.isFinite(q.cad)){
+                lo=Math.min(lo,Math.min(q.hr,q.cad*r.factor));hi=Math.max(hi,Math.max(q.hr,q.cad*r.factor));
+            }
+            final double min=lo,max=hi;
+            p.setStyle(Paint.Style.FILL);p.setColor(dark?0x55ffb74d:0x55f5a623);
+            for(CadenceLock.Segment s:r.segments){
+                float x1=left+(right-left)*(float)(s.start-r.first)/(r.last-r.first),x2=left+(right-left)*(float)(s.end-r.first)/(r.last-r.first);
+                c.drawRect(x1,top,x2,bottom,p);
+            }
+            p.setTextSize(dp(10));p.setTypeface(Typeface.DEFAULT);p.setTextAlign(Paint.Align.RIGHT);
+            for(int i=0;i<=4;i++){
+                float y=bottom-(bottom-top)*i/4;double v=min+(max-min)*i/4;p.setColor(border);p.setStrokeWidth(dp(1));c.drawLine(left,y,right,y,p);
+                p.setColor(muted);c.drawText(Long.toString(Math.round(v)),left-dp(4),y+dp(3),p);
+            }
+            c.save();c.clipRect(left,top,right,bottom);
+            CadenceLock.Point prev=null;
+            for(CadenceLock.Point q:r.points){
+                if(prev!=null&&q.chain==prev.chain&&q.time>prev.time&&Double.isFinite(q.hr)&&Double.isFinite(prev.hr)&&Double.isFinite(q.cad)&&Double.isFinite(prev.cad)){
+                    float x1=left+(right-left)*(float)(prev.time-r.first)/(r.last-r.first),x2=left+(right-left)*(float)(q.time-r.first)/(r.last-r.first);
+                    p.setStrokeWidth(dp(2));p.setColor(danger);
+                    c.drawLine(x1,bottom-(float)((prev.hr-min)/(max-min))*(bottom-top),x2,bottom-(float)((q.hr-min)/(max-min))*(bottom-top),p);
+                    p.setColor(accent);c.drawLine(x1,bottom-(float)((prev.cad*r.factor-min)/(max-min))*(bottom-top),x2,bottom-(float)((q.cad*r.factor-min)/(max-min))*(bottom-top),p);
+                }prev=q;
+            }
+            c.restore();p.setColor(muted);p.setTextAlign(Paint.Align.LEFT);c.drawText("0:00",left,getHeight()-dp(4),p);
+            p.setTextAlign(Paint.Align.RIGHT);c.drawText(duration(r.last-r.first),right,getHeight()-dp(4),p);
+        }
     }
     private void qualityRow(LinearLayout c,String label,FitExplorer.Stats s){
         LinearLayout r=horizontal();LinearLayout l=vertical();weight(r,l);add(l,text(label,14,ink,true),0);
@@ -1222,7 +1298,7 @@ public final class MainActivity extends Activity {
             r.setBackground(shape(chosen?soft:surface,12,chosen?accent:border));View swatch=new View(this);swatch.setBackground(shape(LIGHT_ACC[j],99));r.addView(swatch,new LinearLayout.LayoutParams(dp(25),dp(25)));
             TextView t=text(NAMES[j],15,ink,true);t.setPadding(dp(10),0,0,0);weight(r,t);if(chosen)r.addView(text("✓",18,accent,true));r.setOnClickListener(v->{store.prefs.edit().putString("color",key).apply();render(true);});add(look,r,6);
         }
-        LinearLayout about=card(body,12);title(about,"O aplikaci");caption(about,"MySync 1.5.7 · 1. 1. 2027\nData se přenášejí přímo mezi Garmin Connect a Intervals.icu. Klíče zůstávají v telefonu.",7);
+        LinearLayout about=card(body,12);title(about,"O aplikaci");caption(about,"MySync 1.6 · 1. 1. 2027\nData se přenášejí přímo mezi Garmin Connect a Intervals.icu. Klíče zůstávají v telefonu.",7);
     }
     private void confirmErase(boolean all){
         if(!idle())return;

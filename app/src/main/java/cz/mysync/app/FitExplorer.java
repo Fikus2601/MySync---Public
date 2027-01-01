@@ -84,6 +84,7 @@ final class FitExplorer {
         final Map<Integer,String> developerApps=new HashMap<>();
         final ArrayList<Device> devices=new ArrayList<>();
         long totalMessages;
+        CadenceLock.Result cadenceLock;
         Report(byte[] bytes,FitProfile profile,int h,int end,boolean crc,boolean headerCrc,boolean headerCrcPresent){
             this.bytes=bytes;this.profile=profile;this.dataStart=h;this.dataEnd=end;this.crc=crc;this.headerCrc=headerCrc;this.headerCrcPresent=headerCrcPresent;
             protocol=bytes[1]&255;profileVersion=(int)readBits(bytes,2,2,false);
@@ -137,7 +138,18 @@ final class FitExplorer {
         Report r=new Report(b,profile,h,(int)end,crc(b,0,b.length)==0,!headerPresent||crc(b,0,h)==0,headerPresent);
         // First pass: descriptions may appear after the first developer value.
         scan(r,true,(m,t,v)->{if(m==206)description(r,v);else if(m==207)developerId(r,v);});
+        CadenceLock cadence=new CadenceLock();
+        final SyncRules.Sport[] sport={null};
         scan(r,false,(m,t,v)->{
+            if(m==18)sport[0]=SyncRules.fitSport(integer(raw(v,18,5),-1),integer(raw(v,18,6),-1));
+            if(m==20){
+                double hr=number(v,20,3),cad=number(v,20,52);
+                if(!Double.isFinite(cad)){
+                    cad=number(v,20,4);double frac=number(v,20,53);
+                    if(Double.isFinite(cad)&&Double.isFinite(frac))cad+=frac;
+                }
+                cadence.sample(t,hr,cad);
+            }
             r.totalMessages++;r.messages.put(m,r.count(m)+1);
             for(Map.Entry<Key,Value> e:v.entrySet()){
                 Key k=e.getKey();Stats s=r.fields.get(k);
@@ -146,8 +158,10 @@ final class FitExplorer {
             }
             if(m==0||m==23)device(r,m,v);
         });
+        r.cadenceLock=cadence.result(sport[0],r.count(18)==1,r.crc&&r.headerCrc);
         return r;
     }
+    static double number(Map<Key,Value> values,int m,int f){Value v=values.get(new Key(m,f));return v!=null&&v.valid&&v.scalar?v.number:Double.NaN;}
     static String raw(Map<Key,Value> v,int m,int f){Value x=v.get(new Key(m,f));return x!=null&&x.valid?x.raw:"";}
     static String display(Map<Key,Value> v,int m,int f){Value x=v.get(new Key(m,f));return x!=null&&x.valid?x.display:"";}
     static int integer(String s,int fallback){try{return Integer.parseInt(s);}catch(Exception e){return fallback;}}

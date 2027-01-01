@@ -28,6 +28,9 @@ public final class HistoryFiltersTest {
         expect(HistoryRules.revealWidth(-500,300)==150,"reveal constrained to half card width");
         expect(HistoryRules.revealWidth(-90,300)>=75&&HistoryRules.deleteSwipe(-90,5,300,8),"revealed action visible at deletion threshold");
         expect(HistoryRules.revealWidth(-10,300)==10&&!HistoryRules.deleteSwipe(-10,0,300,8),"short drag reveals without deleting");
+        expect(custom.sport==31,"previous all-sports selection migrates to include walking");
+        expect(new ActivityFilters(7,16,0,"","",today).sport==16,"walking filter retained");
+        expect(PrivacyRules.retainOnAccountChange("sport_walk"),"walking switch survives account change");
         System.out.println("History/filter tests passed: "+n);
     }
 }

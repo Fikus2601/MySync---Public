@@ -3,7 +3,7 @@ package cz.mysync.app;
 import java.util.*;
 
 final class AuditRules {
-    static final int ALL_SPORTS=15;
+    static final int ALL_SPORTS=SyncRules.ALL_SPORTS;
     enum Status {
         VERIFIED("Hotovo"), WAITING("Čeká na zpracování"), MISSING("Chybí v Intervals"),
         UNVERIFIED("FIT neověřen"), ERROR("Chyba"), ONLY_INTERVALS("Pouze v Intervals");

@@ -1,4 +1,4 @@
-# Ochrana osobních údajů — MySync 1.5.7
+# Ochrana osobních údajů — MySync 1.6
 
 MySync je nezávislá Android aplikace pro osobní synchronizaci původních sportovních FIT souborů. Nepoužívá vlastní server, účty autora, reklamní SDK ani analytiku. Není produktem Garmin nebo Intervals.icu.
 
@@ -27,3 +27,5 @@ Dotazy k ochraně soukromí směřuj vlastníkovi veřejného GitHub projektu Fi
 Při ručním hromadném ověření aplikace stáhne původní FIT soubory z obou služeb pouze ke srovnání v operační paměti. Do místní evidence uloží výsledek a metadata aktivity, nikoli stažené FIT soubory. Kontrola nemění data v Garmin Connect ani Intervals.icu.
 
 Skrytí položky z historie nemění technickou evidenci potřebnou pro ověření aktivity. Skryté záznamy podléhají stejnému limitu 500 výsledků a smazání dat účtu jako ostatní záznamy.
+
+Kontrola podezření na záměnu tepu a kadence probíhá lokálně v paměti při otevření FIT souboru. Aplikace tyto výsledky neodesílá žádné službě ani nemění originální soubor.

@@ -85,7 +85,13 @@ public final class Regression {
   for(String ty:new String[]{"Ride","VirtualRide","MountainBikeRide","GravelRide","EBikeRide","EMountainBikeRide","Handcycle","Velomobile"})expect(SyncRules.intervalsSport(ty)==cycle,"Intervals "+ty);
   expect(SyncRules.garminSport("lap_swimming")==swim&&SyncRules.garminSport("open_water_swimming")==swim&&SyncRules.intervalsSport("Swim")==swim&&SyncRules.intervalsSport("OpenWaterSwim")==swim,"typy plavání");
   expect(SyncRules.garminSport("strength_training")==strength&&SyncRules.intervalsSport("WeightTraining")==strength,"typy silového tréninku");
-  expect(SyncRules.garminSport("motorcycling")==null&&SyncRules.garminSport("walking")==null&&SyncRules.intervalsSport("Walk")==null&&SyncRules.intervalsSport("Workout")==null,"jiné sporty ignorovány");
+  expect(SyncRules.garminSport("motorcycling")==null&&SyncRules.garminSport("hiking")==null&&SyncRules.intervalsSport("Hike")==null&&SyncRules.intervalsSport("Workout")==null,"jiné sporty ignorovány");
+  SyncRules.Sport walk=SyncRules.Sport.WALK;
+  expect(SyncRules.garminSport("walking")==walk&&SyncRules.garminSport("indoor_walking")==walk&&SyncRules.intervalsSport("Walk")==walk,"typy chůze");
+  Fit walking=new Fit(make(11,0,600000,false));
+  expect(walking.group==walk&&SyncRules.match(walking,walk,time,6000,1800,1795),"FIT chůze a bezpečná shoda");
+  expect(!SyncRules.match(walking,run,time,6000,1800,1795)&&!SyncRules.match(walking,walk,time,4000,1800,1795),"chůze: ochrana před přepisem jiného sportu a vzdálenosti");
+  expect(!SyncRules.enabled(SyncRules.DEFAULT_SPORTS,walk)&&SyncRules.enabled(AuditRules.ALL_SPORTS,walk),"chůze výchozí vypnutá, dostupná pro čtení");
   int defaults=SyncRules.DEFAULT_SPORTS;
   expect(SyncRules.enabled(defaults,run)&&!SyncRules.enabled(defaults,cycle)&&!SyncRules.enabled(defaults,swim)&&!SyncRules.enabled(defaults,strength),"výchozí pouze běh");
   expect(SyncRules.enabled(14,cycle)&&SyncRules.enabled(14,swim)&&SyncRules.enabled(14,strength)&&!SyncRules.enabled(14,run),"nezávislé volby sportů");

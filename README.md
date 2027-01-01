@@ -1,8 +1,15 @@
-# MySync 1.5.7
+# MySync 1.6
 
 Datum aktualizace 1. 1. 2027
 
 MySync synchronizuje originální FIT soubory sportovních aktivit z Garmin Connect do existujících aktivit v Intervals.icu. Je určená pro Android 10 a novější. Pravidelná synchronizace funguje bez počítače a bez vlastního serveru.
+
+## Nově ve verzi 1.6
+
+- **Chůze** je pátý samostatný sport (Garmin walking, FIT sport 11, Intervals Walk). Synchronizace chůze je ve výchozím stavu vypnutá. Ve filtrech Aktivit lze chůzi zobrazit a prozkoumat její originální FIT i při vypnuté synchronizaci. Turistika (Hike) zůstává samostatný nepodporovaný sport.
+- **Průzkumník FIT → Přehled → Tep a kadence · cadence lock** porovnává spárované časové řady standardního tepu a kadence u chůze, běhu a cyklistiky. Testuje přímou kadenci i dvojnásobek (FIT může ukládat frekvenci cyklů kroku). Kontrola vyžaduje platný CRC, jednu relaci a alespoň 60 s spárovaného času s 15 vzorky; mezery přes 10 s odděluje.
+- Podezřelý úsek vyžaduje alespoň 60 s a 80 % hodnot v toleranci ±4 bpm. Vysoké podezření vyžaduje nejméně 120 s, 85% shodu, změnu kadence alespoň o 8 jednotek po přepočtu a korelaci alespoň 0,8. Konstantní nebo krátká shoda tedy není vysokým podezřením. Graf ukáže tep a vhodný násobek kadence, čas podezřelých úseků, shodu a dostupné snímače. Jde pouze o heuristiku; bez chybějících dat nelze závadu potvrdit ani vyloučit. FIT nepřepisuje.
+- Staré denní přehledy nemají záznamy chůze, proto se při aktualizaci načtou znovu za vybrané období. Přenosy, klíče, nastavení a historie zůstávají zachovány.
 
 ## Nově ve verzi 1.5.7
 
@@ -41,7 +48,7 @@ MySync je neoficiální open-source projekt pod licencí [MIT](LICENSE), bez gar
 ## Synchronizace
 
 - Stávající oficiální propojení Garmin Connect → Intervals.icu ponech zapnuté.
-- MySync při kontrole načte aktivity obou služeb. V Nastavení → Synchronizované sporty vyber nezávisle běh (silnice, trail, pás), cyklistiku (silnice, MTB, gravel, virtuální i indoor jízdy, elektrokola a další cyklistické typy), plavání (bazén a otevřená voda) a silové cvičení. Ve výchozím stavu je zapnutý pouze běh, také po aktualizaci z 1.0.
+- MySync při kontrole načte aktivity obou služeb. V Nastavení → Synchronizované sporty vyber nezávisle běh (silnice, trail, pás), cyklistiku (silnice, MTB, gravel, virtuální i indoor jízdy, elektrokola a další cyklistické typy), plavání (bazén a otevřená voda) a silové cvičení a chůze. Ve výchozím stavu je zapnutý pouze běh, také po aktualizaci z 1.0.
 - Výběr se uplatní při další kontrole, ruční i automatické. Vypnutí sportu nemění historii ani již přenesené aktivity; vypnutí všech sportů pozastaví plánované přenosy. Multisport, samostatné kardio a jiné sporty nejsou podporovány.
 - Odpovídající aktivitu hledá podle přesného Garmin ID a původu GARMIN_CONNECT. Při duplicitním ID se nic nepřepisuje.
 - Originál stáhne přes Garmin Personal API, ověří CRC, typ sportu, čas zahájení (tolerance 3 s), délku trvání (5 s, elapsed time nebo odpovídající timer time) a vzdálenost (20 m, pokud je relevantní). Silový trénink vzdálenost nepotřebuje, indoor cyklistika může mít nulovou vzdálenost. Nepodporovaný, vícesekční nebo neúplný FIT odmítne. U bazénového plavání navíc dovolí shodu začátku a délky skutečného časového záznamu, pokud je tento záznam konzistentní s FIT relací (rozdíl nejvýše 60 s) a s časovou osou Intervals (nadále tolerance 5 s pro dobu a 3 s pro start). Ostatní sportovní a bezpečnostní kontroly zůstávají stejné. Historie při nesouladu uvádí konkrétní hodnoty a rozdíl.
@@ -115,7 +122,7 @@ Systémový, světlý a tmavý režim. Pastelové motivy modrý, zelený, fialov
 
 ## Sestavení
 
-Projekt je kompatibilní s Android Studio (AGP 8.7.3, SDK 35). Pro nezávislé sestavení bez Gradle lze spustit `build.sh` s Android SDK a JDK, zip a proměnnými ANDROID_HOME, KS (cesta ke keystore), PASS (heslo). Volitelné BT a JAR přepisují cesty k Android build-tools a android.jar. Výstup je `build/local/MySync-1.5.4.apk`. Pro kontrolní sestavení bez podpisu spusť `bash build.sh --unsigned`; výstup je `build/local/MySync-1.5.7-unsigned.apk`, který není určený k instalaci.
+Projekt je kompatibilní s Android Studio (AGP 8.7.3, SDK 35). Pro nezávislé sestavení bez Gradle lze spustit `build.sh` s Android SDK a JDK, zip a proměnnými ANDROID_HOME, KS (cesta ke keystore), PASS (heslo). Volitelné BT a JAR přepisují cesty k Android build-tools a android.jar. Výstup je `build/local/MySync-1.6.apk`. Pro kontrolní sestavení bez podpisu spusť `bash build.sh --unsigned`; výstup je `build/local/MySync-1.6-unsigned.apk`, který není určený k instalaci.
 
 **Podpisový klíč a heslo nikdy neukládej do GitHubu, běžného zdrojového ZIPu ani do veřejné složky Google Disku.** Uchovej samostatnou privátní zálohu.
 

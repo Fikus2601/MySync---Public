@@ -1,5 +1,10 @@
 # Přehled změn
 
+## 1.6 – 1. 1. 2027
+- Chůze jako samostatný sport v nastavení, přehledech, filtrech, validaci FIT a průzkumníku. Výchozí synchronizace vypnutá.
+- Heuristika cadence lock pro chůzi, běh a cyklistiku, graf tepu a kadence, podezřelé úseky a přehled snímačů. Bez úprav souboru.
+- Nová verze denní cache obsahuje i chůzi; místní potvrzení přenosu a historie se zachovávají.
+
 ## 1.5.7 – 1. 1. 2027
 - Swipe historie odkrývá červenou plochu, bílou ikonu koše a text Smazat; krátký pohyb neodstraní položku.
 - Kompletnost hlavního přehledu respektuje období a sporty z Aktivit; filtr stavu statistiku nemění.

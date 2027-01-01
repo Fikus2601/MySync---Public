@@ -6,11 +6,13 @@ final class SyncRules {
         RUN(1,"sport_run","Běh","Silnice, trail, běžecký pás"),
         CYCLE(2,"sport_cycle","Cyklistika","Silnice, MTB, gravel, trenažér, elektrokolo"),
         SWIM(4,"sport_swim","Plavání","Bazén a otevřená voda"),
-        STRENGTH(8,"sport_strength","Silové cvičení","Posilovna a silový trénink");
+        STRENGTH(8,"sport_strength","Silové cvičení","Posilovna a silový trénink"),
+        WALK(16,"sport_walk","Chůze","Venkovní i vnitřní chůze");
         final int bit;final String key,label,hint;
         Sport(int bit,String key,String label,String hint){this.bit=bit;this.key=key;this.label=label;this.hint=hint;}
     }
     static final int DEFAULT_SPORTS=Sport.RUN.bit;
+    static final int ALL_SPORTS=31;
     static boolean enabled(int mask,Sport sport){return sport!=null&&(mask&sport.bit)!=0;}
     static Sport intervalsSport(String type){
         switch(type){
@@ -19,11 +21,13 @@ final class SyncRules {
             case "EBikeRide":case "EMountainBikeRide":case "Handcycle":case "Velomobile":return Sport.CYCLE;
             case "Swim":case "OpenWaterSwim":return Sport.SWIM;
             case "WeightTraining":return Sport.STRENGTH;
+            case "Walk":return Sport.WALK;
             default:return null;
         }
     }
     static Sport garminSport(String type){
         String s=type.toLowerCase(Locale.ROOT);
+        if(s.equals("walking")||s.endsWith("_walking")||s.equals("walk"))return Sport.WALK;
         if(s.equals("running")||s.endsWith("_running")||s.equals("track_run")||s.equals("virtual_run"))return Sport.RUN;
         // Cycling includes all Garmin biking/cycling variants, not motorized or transition sports.
         if(!s.contains("motor")&&!s.contains("transition")&&!s.contains("multisport")&&
@@ -35,6 +39,7 @@ final class SyncRules {
     static Sport fitSport(int sport,int subSport){
         // FIT SDK profile sport and sub_sport values (not Garmin Connect type IDs).
         if(sport==1)return Sport.RUN;
+        if(sport==11)return Sport.WALK;
         if(sport==2||sport==21||(sport==4&&(subSport==5||subSport==6||subSport==88)))return Sport.CYCLE;
         if(sport==5)return Sport.SWIM;
         if((sport==10||sport==4)&&subSport==20)return Sport.STRENGTH;
@@ -85,6 +90,7 @@ final class SyncRules {
                 (positive(expected)&&positive(actual)?" (rozdíl "+value(Math.abs(expected-actual),"s")+")":"")+".";
         }
         if(group==Sport.STRENGTH)return null;
+        if(group==Sport.WALK&&!positive(meters)&&f.distance<=0)return null;
         if(positive(meters)&&f.distance>0&&Math.abs(meters-f.distance/100.0)<=20)return null;
         // Indoor cycling can have no distance, but conflicting positive distances must never pass.
         if(group==Sport.CYCLE&&(!positive(meters)||f.distance<=0)){

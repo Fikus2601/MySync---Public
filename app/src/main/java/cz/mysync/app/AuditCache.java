@@ -9,6 +9,7 @@ final class AuditCache {
     static final String PREFIX="audit.day.",PROOF="audit.proof.";
     static final String REV="audit_revision";
     static final int MAX_DAYS=740;
+    static final int SCHEMA=2; // Walking was not collected by older daily snapshots.
     static String proofKey(String id,String gid){return PROOF+id+"."+gid;}
     static String pair(String id,String gid){return id+"."+gid;}
     static String datePart(String date){return date.length()>=10?date.substring(0,10):"";}
@@ -60,7 +61,7 @@ final class AuditCache {
         for(AuditRules.Row row:rows){JSONArray a=dayRows.get(datePart(row.source.date));if(a!=null)a.put(encode(row));}
         SharedPreferences.Editor edit=s.prefs.edit();
         for(Map.Entry<String,JSONArray> day:dayRows.entrySet())
-            edit.putString(PREFIX+day.getKey(),new JSONObject().put("at",at).put("rows",day.getValue()).toString());
+            edit.putString(PREFIX+day.getKey(),new JSONObject().put("schema",SCHEMA).put("at",at).put("rows",day.getValue()).toString());
         // Retain at most the 740 most recently loaded day snapshots, not the latest dates only.
         List<String> old=new ArrayList<>();Map<String,?> prefs=s.prefs.getAll();
         for(String key:prefs.keySet())if(key.startsWith(PREFIX)&&!dayRows.containsKey(key.substring(PREFIX.length())))old.add(key);
@@ -104,7 +105,7 @@ final class AuditCache {
             Object data=prefs.get(PREFIX+day);
             if(!(data instanceof String))continue;
             try{
-                JSONObject entry=new JSONObject((String)data);long at=entry.getLong("at");JSONArray rows=entry.getJSONArray("rows");
+                JSONObject entry=new JSONObject((String)data);if(entry.optInt("schema")!=SCHEMA)continue;long at=entry.getLong("at");JSONArray rows=entry.getJSONArray("rows");
                 List<AuditRules.Row> decoded=new ArrayList<>();
                 for(int j=0;j<rows.length();j++)decoded.add(decode(rows.getJSONObject(j)));
                 view.loaded++;view.latest=Math.max(view.latest,at);view.oldest=Math.min(view.oldest,at);
