@@ -20,6 +20,7 @@ jobs:
       - name: Build unsigned APK for compilation check
         run: |
           export ANDROID_HOME="$(python3 scripts/ensure-android-sdk.py)"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           bash build.sh --unsigned
       - name: Upload unsigned build (not for installation)
         uses: actions/upload-artifact@v4
@@ -28,3 +29,18 @@ jobs:
           path: build/local/MySync-1.5.4-unsigned.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Prepare AOSP apksigner for local offline release signing
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p build/signing-tool
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" build/signing-tool/
+          cp "$ANDROID_HOME/build-tools/35.0.0/NOTICE.txt" build/signing-tool/NOTICE.txt
+      - name: Upload AOSP signing tool and notices (no private keys)
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apksig-signing-tool
+          path: build/signing-tool/
+          if-no-files-found: error
+          retention-days: 1
